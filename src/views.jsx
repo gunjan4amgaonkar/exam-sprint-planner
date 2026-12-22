@@ -192,44 +192,82 @@ export function Plan({ state, plan, byId }) {
   if (!plan.days.length) return <section className="card center"><h2>No plan yet</h2><p>Add a subject with a future exam date.</p></section>
   const offset = (new Date(today + 'T00:00:00').getDay() + 6) % 7
   const examsOn = (date) => subjects.filter((s) => s.examDate === date)
-  const lastExam = subjects.reduce((m, s) => (s.examDate > m ? s.examDate : m), today)
+  const upcoming = subjects.filter((s) => s.examDate > today).sort((a, b) => a.examDate.localeCompare(b.examDate))
+  const lastExam = upcoming.at(-1)?.examDate || today
   const calendar = Array.from({ length: Math.min(daysBetween(today, lastExam) + 1, 84) }, (_, i) => addDays(today, i))
+  const hoursOn = (day) => day.blocks.reduce((n, b) => n + b.hours, 0)
+  const planned = plan.days.reduce((n, d) => n + hoursOn(d), 0)
 
   return (
     <>
-      <section className="card">
-        <div className="row"><h2>Study heatmap</h2><button className="ghost small noprint" onClick={() => window.print()}>Print / Save PDF</button></div>
-        <div className="heat">
-          {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => <small key={d}>{d}</small>)}
-          {Array.from({ length: offset }, (_, i) => <span key={'x' + i} />)}
-          {calendar.map((date) => {
-            const hours = plan.days.find((d) => d.date === date)?.blocks.reduce((n, b) => n + b.hours, 0) || 0
-            const exams = examsOn(date)
-            const label = `${fmtDate(date)}: ${fmtHours(hours)} planned${exams.length ? `, ${exams.map((e) => e.name).join(', ')} exam` : ''}`
-            return (
-              <div key={date} className={`cell ${exams.length ? 'exam' : ''}`} title={label} aria-label={label}
-                style={{ '--heat': Math.round((70 * hours) / dailyHours) + '%' }}>
-                {Number(date.slice(8))}{exams.length > 0 && <span aria-hidden="true">📝</span>}
-              </div>
-            )
-          })}
+      <section className="planhero">
+        <div>
+          <h2>Your road to exam day</h2>
+          <p>{fmtHours(planned)} planned across {plan.days.length} day{plan.days.length === 1 ? '' : 's'}, for {upcoming.length} exam{upcoming.length === 1 ? '' : 's'}.</p>
         </div>
+        <button className="noprint" onClick={() => window.print()}>Print / Save PDF</button>
       </section>
-      <section className="card">
-        <h2>Day-by-day timetable</h2>
-        <ol className="timeline">
-          {plan.days.map((d) => (
-            <li key={d.date}>
-              <time>{fmtDate(d.date)}</time>
-              <div>
-                {d.blocks.map((b) => <span className="chip" key={b.id} style={{ borderColor: byId[b.id].color }}>{byId[b.id].name} · {fmtHours(b.hours)}</span>)}
-                {d.blocks.length === 0 && <span className="muted">Free / revise</span>}
-                {examsOn(addDays(d.date, 1)).map((s) => <span className="muted" key={s.id}> {s.name} exam next day</span>)}
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+
+      <div className="countdowns">
+        {upcoming.map((s) => (
+          <article key={s.id} className="countcard" style={{ '--c': byId[s.id].color }}>
+            <strong>{daysBetween(today, s.examDate)}</strong>
+            <span>day{daysBetween(today, s.examDate) === 1 ? '' : 's'} left</span>
+            <b>{s.name}</b>
+            <small>{fmtDate(s.examDate)} · {fmtHours(remainingHours(s))} to study</small>
+            <div className="meter"><div style={{ width: percentOf(s) + '%' }} /></div>
+          </article>
+        ))}
+      </div>
+
+      <div className="plangrid">
+        <section className="card">
+          <h2>Day-by-day timetable</h2>
+          <ol className="road">
+            {plan.days.map((d, i) => {
+              const exams = examsOn(addDays(d.date, 1))
+              return (
+                <li key={d.date} className={`${i === 0 ? 'now' : ''} ${exams.length ? 'eve' : ''}`}>
+                  <time><b>{Number(d.date.slice(8))}</b><small>{fmtDate(d.date).split(',')[0]}</small></time>
+                  <div className="daycard">
+                    <div className="row">
+                      <b>{i === 0 ? 'Today' : fmtDate(d.date)}</b>
+                      <span className="muted">{fmtHours(hoursOn(d))}</span>
+                    </div>
+                    <div className="stack" aria-hidden="true">
+                      {d.blocks.map((b) => <span key={b.id} style={{ width: `${(100 * b.hours) / Math.max(dailyHours, hoursOn(d))}%`, background: byId[b.id].color }} />)}
+                    </div>
+                    {d.blocks.map((b) => <span className="tag" key={b.id} style={{ '--c': byId[b.id].color }}>{byId[b.id].name} · {fmtHours(b.hours)}</span>)}
+                    {d.blocks.length === 0 && <span className="muted">Free day. Revise or rest.</span>}
+                    {exams.map((s) => <p className="examflag" key={s.id}>{s.name} exam tomorrow</p>)}
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+
+        <section className="card">
+          <h2>Study heatmap</h2>
+          <div className="heat">
+            {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => <small key={d}>{d}</small>)}
+            {Array.from({ length: offset }, (_, i) => <span key={'x' + i} />)}
+            {calendar.map((date) => {
+              const day = plan.days.find((d) => d.date === date)
+              const hours = day ? hoursOn(day) : 0
+              const exams = examsOn(date)
+              const label = `${fmtDate(date)}: ${fmtHours(hours)} planned${exams.length ? `, ${exams.map((e) => e.name).join(', ')} exam` : ''}`
+              return (
+                <div key={date} className={`cell ${exams.length ? 'exam' : ''}`} title={label} aria-label={label}
+                  style={{ '--heat': Math.round((70 * hours) / dailyHours) + '%' }}>
+                  {Number(date.slice(8))}
+                </div>
+              )
+            })}
+          </div>
+          <p className="muted">Darker means more study. A red border marks an exam.</p>
+        </section>
+      </div>
     </>
   )
 }
