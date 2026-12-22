@@ -3,6 +3,7 @@ import { addDays, buildPlan, daysBetween, finishDay, focusedHours, logFocus, rec
 import { Confetti, usePomodoro } from './Effects.jsx'
 import Icon from './Icons.jsx'
 import Intro from './Intro.jsx'
+import Bell from './Bell.jsx'
 import { beep, canNotify, examReminder, show, unlockSound } from './notify.js'
 import { EmptyState, Focus, Home, Plan, Progress, Subjects, fmtDate } from './views.jsx'
 
@@ -214,7 +215,7 @@ export default function App() {
           </div>
           <div className="actions noprint">
             <button className="ghost small" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} /> {theme === 'dark' ? 'Light' : 'Dark'}</button>
-            <button className={`small ${remind ? '' : 'ghost'}`} aria-pressed={remind} onClick={toggleReminders}>{remind ? '🔔 Reminders on' : '🔕 Remind me'}</button>
+            <Bell subjects={subjects} today={clock > today ? clock : today} risks={risks} byId={byId} remind={remind} onToggle={toggleReminders} />
             <button className="ghost small" onClick={loadSample}>Load sample data</button>
             <button className="ghost small" onClick={() => window.confirm('Delete all subjects and progress?') && clear(empty())}>Reset</button>
           </div>

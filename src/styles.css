@@ -381,6 +381,23 @@ h1 { background-image: linear-gradient(90deg, var(--glow), var(--violet)); }
 .scores u { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--indigo), var(--c)); box-shadow: 0 0 10px var(--c); animation: grow .8s ease-out backwards; }
 .scores b { text-align: right; }
 
+/* Notification bell */
+main > header { position: relative; z-index: 20; }
+.bell { position: relative; }
+.bellbtn { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; }
+.bellcount { position: absolute; top: -6px; right: -6px; min-width: 19px; height: 19px; padding: 0 5px; display: grid; place-items: center; border-radius: 99px; font-size: .7rem; font-weight: 800; color: #fff; background: #e11d48; box-shadow: 0 0 12px #fb7185; }
+.bellbtn:has(.bellcount) svg { transform-origin: 50% 10%; animation: ring 3.5s ease-in-out infinite; }
+.bellpanel { position: absolute; right: 0; top: 50px; z-index: 30; width: 320px; max-height: 70vh; overflow: auto; padding: 16px; display: grid; gap: 12px; text-align: left; border-radius: 16px; border: 1px solid transparent; background: linear-gradient(var(--solid), var(--solid)) padding-box, linear-gradient(135deg, var(--indigo), var(--violet)) border-box; box-shadow: 0 16px 50px #000a, 0 0 30px #6366f155; animation: risein .25s ease-out; }
+.bellpanel h3 { margin: 0; }
+.bellpanel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bellpanel li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 12px; border-left: 4px solid var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); }
+.bellpanel li small { display: block; color: var(--muted); }
+.bellpanel li .bellrisk { color: var(--risk); font-weight: 700; }
+.bellpanel li strong { text-align: center; font-size: 1.5rem; line-height: 1; color: var(--c); }
+.bellpanel li strong span { display: block; font-size: .68rem; color: var(--muted); }
+@keyframes ring { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(16deg); } 80% { transform: rotate(-14deg); } 85% { transform: rotate(9deg); } 90% { transform: rotate(-5deg); } }
+@media (max-width: 700px) { .bellpanel { position: fixed; left: 12px; right: 12px; top: 90px; width: auto; } }
+
 @keyframes drift { to { transform: translate(8vw, 8vh) scale(1.15); } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes spin { to { transform: rotate(360deg); } }
