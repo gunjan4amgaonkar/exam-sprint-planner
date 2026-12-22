@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { addDays, daysBetween, remainingHours, requiredHours } from './planner.js'
 import { Radar, Ring } from './Effects.jsx'
 import { badges, hoursDone, streak } from './stats.js'
+import { DayBars, Donut, StatCard } from './Charts.jsx'
 
 export const fmtDate = (iso) =>
   new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -36,31 +37,56 @@ export function Home({ state, plan, risks, byId, recovery, notice, actions }) {
   const atRisk = risks.filter((r) => r.status === 'At Risk')
   const short = atRisk.reduce((n, r) => n + r.short, 0)
   const health = toStudy ? Math.floor((100 * (toStudy - short)) / toStudy) : 100
-  const line = !upcoming.length ? 'No exams ahead. Add your next one when you are ready.'
-    : atRisk.length ? 'Time is tight. A small change today can still rescue the plan.'
-    : toStudy === 0 ? 'All planned hours are done. Revise and rest well.'
-    : risks.some((r) => r.status === 'Tight') ? 'Everything fits, but today matters. One block at a time.'
-    : 'You are ahead of the clock. Keep the rhythm going.'
+  const total = subjects.reduce((n, s) => n + requiredHours(s), 0)
+  const done = total - subjects.reduce((n, s) => n + remainingHours(s), 0)
+  const soon = next && daysBetween(today, next.examDate)
+  const slices = upcoming.filter((s) => remainingHours(s) > 0)
+    .map((s) => ({ id: s.id, name: s.name, color: byId[s.id].color, value: remainingHours(s), text: fmtHours(remainingHours(s)) }))
+  const days = plan.days.slice(0, 14).map((d) => {
+    const hours = d.blocks.reduce((n, b) => n + b.hours, 0)
+    return { date: d.date, label: fmtDate(d.date), hours, text: d.blocks.map((b) => `${byId[b.id].name} ${fmtHours(b.hours)}`).join(', ') || 'free' }
+  })
 
   return (
     <>
-      <section className="card hero glow">
-        <Ring percent={health} color={atRisk.length ? 'var(--risk)' : 'var(--safe)'} size={160} label={`Plan health ${health} percent`}>
-          <b>{health}%</b><small>plan health</small>
-        </Ring>
-        <div className="stat"><small>Next exam</small><strong>{next ? daysBetween(today, next.examDate) : '–'}</strong><span>{next ? `days to ${next.name}` : 'none scheduled'}</span></div>
-        <div className="stat"><small>Still to study</small><strong>{Math.round(toStudy * 10) / 10}</strong><span>hours</span></div>
-        <p className="line">{line}</p>
-      </section>
-
       {notice && <div className={`banner ${notice.bad ? 'bad' : 'good'}`} role="status">{notice.text}</div>}
-      {atRisk.length > 0 && (
-        <div className="banner warn">
-          {recovery
-            ? <><span>Recover by studying <b>{fmtHours(recovery)}</b> a day (+{fmtHours(recovery - state.dailyHours)}).</span><button onClick={actions.applyRecovery}>Apply recovery</button></>
-            : <span>Not everything fits, even at 16h a day. Reduce the hours for a subject.</span>}
-        </div>
-      )}
+      <div className="alerts">
+        {atRisk.length > 0 && (
+          <div className="card alertcard">
+            <i className="dot amber" />
+            <div>
+              <b>{atRisk.map((r) => byId[r.id].name).join(', ')} may not fit</b>
+              <p className="muted">{recovery ? `Study ${fmtHours(recovery)} a day (+${fmtHours(recovery - state.dailyHours)}) to recover.` : 'Reduce the hours for a subject.'}</p>
+            </div>
+            {recovery && <button className="small" onClick={actions.applyRecovery}>Apply recovery</button>}
+          </div>
+        )}
+        {next && (
+          <div className="card alertcard">
+            <i className="dot blue" />
+            <div><b>{next.name} exam {soon === 1 ? 'is tomorrow' : `in ${soon} days`}</b><p className="muted">{fmtHours(remainingHours(next))} still to study.</p></div>
+          </div>
+        )}
+      </div>
+
+      <div className="kpis">
+        <StatCard title="Still to study" value={fmtHours(toStudy)} icon="↗" tone="red" note={`across ${upcoming.length} upcoming exam${upcoming.length === 1 ? '' : 's'}`} />
+        <StatCard title="Completed" value={fmtHours(done)} icon="✓" tone="green" note={total ? `${Math.round((100 * done) / total)}% of all planned hours` : 'nothing planned yet'} />
+        <StatCard title="Next exam" value={next ? `${soon}d` : '–'} icon="⏳" note={next ? `${next.name} · ${fmtDate(next.examDate)}` : 'none scheduled'} />
+        <StatCard title="Plan health" value={`${health}%`} icon="%" note={atRisk.length ? `${fmtHours(short)} will not fit` : 'everything fits'} />
+      </div>
+
+      <div className="charts">
+        <section className="card">
+          <h2>Where your hours go</h2>
+          <p className="muted">{slices.length} subject{slices.length === 1 ? '' : 's'} left to study</p>
+          <Donut items={slices} total={fmtHours(toStudy)} centre="Total left" />
+        </section>
+        <section className="card">
+          <h2>Study plan by day</h2>
+          <DayBars days={days} max={Math.max(1, state.dailyHours)} />
+        </section>
+      </div>
 
       <section className="card sprint glow">
         <h2>Today's Sprint</h2>
