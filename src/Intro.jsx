@@ -4,11 +4,11 @@ import Icon from './Icons.jsx'
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 // Start-up animation. Any click or key press skips it.
-export default function Intro() {
+export default function Intro({ onDone }) {
   const [show, setShow] = useState(() => !reduced())
 
   useEffect(() => {
-    if (!show) return
+    if (!show) return onDone()
     const hide = () => setShow(false)
     const t = setTimeout(hide, 2600)
     window.addEventListener('keydown', hide)

@@ -40,6 +40,7 @@ export default function App() {
   const [burst, setBurst] = useState(0)
   const [shake, setShake] = useState(false)
   const timer = usePomodoro()
+  const [entrance, setEntrance] = useState('entry-wait')
   const [version, setVersion] = useState(0)
   const [healed, setHealed] = useState([])
   const closeReport = () => { setReport(null); setVersion((v) => v + 1) }
@@ -52,6 +53,11 @@ export default function App() {
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
+  useEffect(() => {
+    if (entrance !== 'entry-play') return
+    const t = setTimeout(() => setEntrance('entry-over'), 2200)
+    return () => clearTimeout(t)
+  }, [entrance])
   useEffect(() => {
     if (!healed.length) return
     const t = setTimeout(() => setHealed([]), 2600)
@@ -115,9 +121,14 @@ export default function App() {
   const shared = { state, plan, risks, byId, actions, version, healed }
 
   return (
-    <div className={`shell ${alert ? 'alert' : ''}`}>
-      <Intro />
-      <div className="aurora" aria-hidden="true"><i /><i /><i /></div>
+    <div className={`shell ${alert ? 'alert' : ''} ${entrance}`} data-page={page}>
+      <Intro onDone={() => setEntrance((e) => (e === 'entry-wait' ? 'entry-play' : e))} />
+      <div className="aurora" aria-hidden="true">
+        <i /><i /><i /><i />
+        {['subjects', 'plan', 'focus', 'bolt', 'progress', 'subjects', 'plan', 'focus', 'bolt', 'progress'].map((name, i) => (
+          <span className="floater" key={i} style={{ '--i': i }}><Icon name={name} size={20 + (i % 3) * 10} /></span>
+        ))}
+      </div>
       {burst > 0 && <Confetti id={burst} />}
 
       <nav aria-label="Main">
