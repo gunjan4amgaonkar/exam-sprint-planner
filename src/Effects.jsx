@@ -27,7 +27,7 @@ export function Ring({ percent, color = 'var(--cyan)', size = 140, label, childr
 }
 
 // Distance from the centre = days left, colour = risk.
-export function Radar({ risks, byId }) {
+export function Radar({ risks, byId, healed = [] }) {
   const live = risks.filter((r) => r.daysLeft > 0)
   const max = Math.max(1, ...live.map((r) => r.daysLeft))
   return (
@@ -37,7 +37,7 @@ export function Radar({ risks, byId }) {
         const angle = (i / live.length) * 2 * Math.PI - Math.PI / 3
         const dist = 12 + 28 * (r.daysLeft / max)
         return (
-          <span key={r.id} className={`blip ${r.status.replace(' ', '-')}`}
+          <span key={r.id} className={`blip ${r.status.replace(' ', '-')} ${healed.includes(r.id) ? 'healed' : ''}`}
             style={{ left: `${50 + dist * Math.cos(angle)}%`, top: `${50 + dist * Math.sin(angle)}%` }}>
             <em>{byId[r.id].name}</em>
           </span>

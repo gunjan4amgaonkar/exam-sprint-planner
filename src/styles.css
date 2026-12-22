@@ -249,6 +249,20 @@ header button svg { vertical-align: -2px; }
 .daycard:hover, .daycard:active { box-shadow: 0 0 22px #0ea5e966; }
 @media print { .planhero { color: #000; background: none; box-shadow: none; padding: 0; } .countcard, .daycard, .road .now time { box-shadow: none; } .plangrid { display: block; } .road li { break-inside: avoid; } }
 
+/* Recalculation shuffle: day cards are dealt again */
+.road.shuffle .daycard { animation: deal .6s cubic-bezier(.2,.9,.3,1.25) both; animation-delay: calc(var(--i) * 90ms); }
+.road.shuffle .stack span { animation: grow .5s ease-out both; animation-delay: calc(var(--i) * 90ms + 350ms); transform-origin: left; }
+@keyframes deal { from { opacity: 0; transform: translateX(70px) rotate(3deg); box-shadow: 0 0 34px #0ea5e9; } 60% { opacity: 1; box-shadow: 0 0 34px #6366f1; } }
+@keyframes grow { from { transform: scaleX(0); } }
+/* Recovery pulse: red turns green with a ripple */
+.legend li.healed { animation: heal 2.4s ease-out; border-radius: 10px; }
+.blip.healed::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #34d399; animation: ripple .8s ease-out 3; }
+@keyframes heal { 0% { background: #fb718566; box-shadow: 0 0 0 #fb7185; } 40% { background: #34d39966; box-shadow: 0 0 28px #34d399; } 100% { background: transparent; box-shadow: none; } }
+@keyframes ripple { to { transform: scale(5); opacity: 0; } }
+/* Exam heartbeat: 3 days or fewer */
+.countcard.soon { animation: heartbeat 1.6s ease-in-out infinite; }
+@keyframes heartbeat { 0%, 40%, 100% { transform: scale(1); } 10%, 30% { transform: scale(1.035); box-shadow: 0 0 36px color-mix(in srgb, var(--c) 80%, transparent); } 20% { transform: scale(1); } }
+
 @keyframes drift { to { transform: translate(8vw, 8vh) scale(1.15); } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes spin { to { transform: rotate(360deg); } }

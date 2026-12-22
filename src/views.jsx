@@ -28,7 +28,7 @@ export function EmptyState({ onSample }) {
   )
 }
 
-export function Home({ state, plan, risks, byId, recovery, notice, actions }) {
+export function Home({ state, plan, risks, byId, recovery, notice, actions, healed }) {
   const { subjects, today } = state
   const blocks = plan.days[0]?.blocks || []
   const upcoming = subjects.filter((s) => s.examDate > today).sort((a, b) => a.examDate.localeCompare(b.examDate))
@@ -109,12 +109,12 @@ export function Home({ state, plan, risks, byId, recovery, notice, actions }) {
           <h2>Exam Risk Radar</h2>
           <ul className="legend">
             {risks.map((r) => (
-              <li key={r.id}><span><i style={{ background: byId[r.id].color }} />{byId[r.id].name}</span><span className={`badge ${cls(r.status)}`}>{r.status}</span></li>
+              <li key={r.id} className={healed.includes(r.id) ? 'healed' : ''}><span><i style={{ background: byId[r.id].color }} />{byId[r.id].name}</span><span className={`badge ${cls(r.status)}`}>{r.status}</span></li>
             ))}
           </ul>
           <p className="muted">Closer to the centre means the exam is sooner.</p>
         </div>
-        <Radar risks={risks} byId={byId} />
+        <Radar risks={risks} byId={byId} healed={healed} />
       </section>
     </>
   )
@@ -187,7 +187,7 @@ export function Subjects({ state, risks, byId, actions }) {
   )
 }
 
-export function Plan({ state, plan, byId }) {
+export function Plan({ state, plan, byId, actions, version }) {
   const { subjects, today, dailyHours } = state
   if (!plan.days.length) return <section className="card center"><h2>No plan yet</h2><p>Add a subject with a future exam date.</p></section>
   const offset = (new Date(today + 'T00:00:00').getDay() + 6) % 7
@@ -210,7 +210,7 @@ export function Plan({ state, plan, byId }) {
 
       <div className="countdowns">
         {upcoming.map((s) => (
-          <article key={s.id} className="countcard" style={{ '--c': byId[s.id].color }}>
+          <article key={s.id} className={`countcard ${daysBetween(today, s.examDate) <= 3 ? 'soon' : ''}`} style={{ '--c': byId[s.id].color }}>
             <strong>{daysBetween(today, s.examDate)}</strong>
             <span>day{daysBetween(today, s.examDate) === 1 ? '' : 's'} left</span>
             <b>{s.name}</b>
@@ -222,12 +222,15 @@ export function Plan({ state, plan, byId }) {
 
       <div className="plangrid">
         <section className="card">
-          <h2>Day-by-day timetable</h2>
-          <ol className="road">
+          <div className="row">
+            <h2>Day-by-day timetable</h2>
+            <button className="missed small noprint" onClick={() => actions.endDay(false)}>Missed Today</button>
+          </div>
+          <ol className={`road ${version ? 'shuffle' : ''}`} key={version}>
             {plan.days.map((d, i) => {
               const exams = examsOn(addDays(d.date, 1))
               return (
-                <li key={d.date} className={`${i === 0 ? 'now' : ''} ${exams.length ? 'eve' : ''}`}>
+                <li key={d.date} className={`${i === 0 ? 'now' : ''} ${exams.length ? 'eve' : ''}`} style={{ '--i': Math.min(i, 12) }}>
                   <time><b>{Number(d.date.slice(8))}</b><small>{fmtDate(d.date).split(',')[0]}</small></time>
                   <div className="daycard">
                     <div className="row">

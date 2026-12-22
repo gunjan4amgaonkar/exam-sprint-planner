@@ -39,6 +39,9 @@ export default function App() {
   const [burst, setBurst] = useState(0)
   const [shake, setShake] = useState(false)
   const timer = usePomodoro()
+  const [version, setVersion] = useState(0)
+  const [healed, setHealed] = useState([])
+  const closeReport = () => { setReport(null); setVersion((v) => v + 1) }
 
   useEffect(() => write(KEY, state), [state])
   useEffect(() => write(HISTORY, history), [history])
@@ -48,6 +51,11 @@ export default function App() {
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
+  useEffect(() => {
+    if (!healed.length) return
+    const t = setTimeout(() => setHealed([]), 2600)
+    return () => clearTimeout(t)
+  }, [healed])
   useEffect(() => {
     if (!burst) return
     const t = setTimeout(() => setBurst(0), 2600)
@@ -74,7 +82,12 @@ export default function App() {
   const actions = {
     setSubjects: (list) => change({ subjects: list }),
     setDaily: (h) => change({ dailyHours: h }),
-    applyRecovery: () => { change({ dailyHours: recovery }); setNotice({ text: 'Recovery plan applied.' }); setReport(null) },
+    applyRecovery: () => {
+      setHealed(risks.filter((r) => r.status === 'At Risk').map((r) => r.id))
+      change({ dailyHours: recovery })
+      setNotice({ text: 'Recovery plan applied.' })
+      closeReport()
+    },
     endDay: (completed) => {
       const next = finishDay(state, completed)
       setState(next)
@@ -98,7 +111,7 @@ export default function App() {
   }
 
   const needsData = !subjects.length && (page === 'home' || page === 'plan' || page === 'focus')
-  const shared = { state, plan, risks, byId, actions }
+  const shared = { state, plan, risks, byId, actions, version, healed }
 
   return (
     <div className={`shell ${alert ? 'alert' : ''}`}>
@@ -148,7 +161,7 @@ export default function App() {
       </main>
 
       {report && (
-        <div className="overlay" onClick={() => setReport(null)} onKeyDown={(e) => e.key === 'Escape' && setReport(null)}>
+        <div className="overlay" onClick={closeReport} onKeyDown={(e) => e.key === 'Escape' && closeReport()}>
           <div className="card modal" role="dialog" aria-modal="true" aria-labelledby="report" onClick={(e) => e.stopPropagation()}>
             <h2 id="report">Plan recalculated</h2>
             <ul className="legend">
@@ -162,7 +175,7 @@ export default function App() {
             <p>{report.recovery ? `Study ${report.recovery}h a day to make everything fit again.` : report.rows.some((r) => r.after === 'At Risk') ? 'Reduce the hours for a subject, because the work cannot fit.' : 'Everything still fits. No extra time needed.'}</p>
             <div className="actions">
               {report.recovery && <button onClick={actions.applyRecovery}>Apply recovery</button>}
-              <button className="ghost" autoFocus onClick={() => setReport(null)}>Close</button>
+              <button className="ghost" autoFocus onClick={closeReport}>Close</button>
             </div>
           </div>
         </div>
