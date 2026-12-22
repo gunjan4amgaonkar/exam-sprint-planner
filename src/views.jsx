@@ -18,7 +18,7 @@ export function EmptyState({ onSample }) {
   return (
     <section className="card glow center">
       <div className="rocket" aria-hidden="true">🚀</div>
-      <h2>Ready for your sprint?</h2>
+      <h2>Ready to revise?</h2>
       <p>Add your exams, or try the sample data to see the planner work.</p>
       <div className="actions centered">
         <button onClick={onSample}>Load sample data</button>
@@ -89,7 +89,7 @@ export function Home({ state, plan, risks, byId, recovery, notice, actions }) {
       </div>
 
       <section className="card sprint glow">
-        <h2>Today's Sprint</h2>
+        <h2>Today's Revision</h2>
         {blocks.length === 0 && <p className="muted">{plan.days.length ? 'Nothing to study today.' : 'No upcoming exams.'}</p>}
         <ul className="blocks">
           {blocks.map((b) => (

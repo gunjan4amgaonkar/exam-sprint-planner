@@ -103,7 +103,7 @@ export default function App() {
       {burst > 0 && <Confetti id={burst} />}
 
       <nav aria-label="Main">
-        <p className="brand">⚡ Sprint</p>
+        <p className="brand">⚡ REVIZE</p>
         {PAGES.map(([id, icon, label]) => (
           <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined}><span aria-hidden="true">{icon}</span>{label}</a>
         ))}
@@ -112,7 +112,7 @@ export default function App() {
       <main className={shake ? 'shake' : ''}>
         <header>
           <div>
-            <h1>Exam Sprint Planner</h1>
+            <h1>REVIZE</h1>
             <p className="muted">{new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'} · Planner date: <b>{fmtDate(today)}</b></p>
           </div>
           <div className="actions noprint">
