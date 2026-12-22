@@ -147,13 +147,40 @@ export function Subjects({ state, risks, byId, actions }) {
     cancel()
   }
 
+  const hoursLeft = subjects.reduce((n, x) => n + remainingHours(x), 0)
+  const levels = ['Easy', 'Light', 'Medium', 'Hard', 'Brutal']
+  const edit = (x) => { setEditing(x.id); setForm({ name: x.name, examDate: x.examDate, difficulty: x.difficulty, hours: x.hours }); setError(''); window.scrollTo(0, 0) }
+  const remove = (x) => {
+    if (!window.confirm(`Delete ${x.name}?`)) return
+    actions.setSubjects(subjects.filter((y) => y.id !== x.id))
+    if (editing === x.id) cancel()
+  }
+
   return (
     <>
-      <form className="card form" onSubmit={submit} noValidate>
-        <h2>{editing ? 'Edit subject' : 'Add a subject'}</h2>
+      <section className="pagehero">
+        <div>
+          <h2>Your subjects</h2>
+          <p>{subjects.length} subject{subjects.length === 1 ? '' : 's'} · {fmtHours(hoursLeft)} left to study</p>
+        </div>
+        <label className="daily">
+          <span>Daily study time <b>{fmtHours(dailyHours)}</b></span>
+          <input type="range" min="0.5" max="16" step="0.5" value={dailyHours} onChange={(e) => actions.setDaily(Number(e.target.value))} />
+        </label>
+      </section>
+
+      <form className="card form subform" onSubmit={submit} noValidate>
+        <h2>{editing ? '✏️ Edit subject' : '➕ Add a subject'}</h2>
         <label>Subject<input {...field('name')} placeholder="e.g. Operating Systems" /></label>
         <label>Exam date<input type="date" min={addDays(today, 1)} {...field('examDate')} /></label>
-        <label>Difficulty <Stars n={Number(form.difficulty)} /><input type="range" min="1" max="5" {...field('difficulty')} /></label>
+        <fieldset className="diffpick">
+          <legend>Difficulty</legend>
+          {levels.map((name, i) => (
+            <button type="button" key={name} aria-pressed={Number(form.difficulty) === i + 1} onClick={() => setForm({ ...form, difficulty: i + 1 })}>
+              <b>{i + 1}</b><span>{name}</span>
+            </button>
+          ))}
+        </fieldset>
         <label>Study hours (optional)<input type="number" min="0.5" step="0.5" {...field('hours')} placeholder={`${form.difficulty * 3} (difficulty × 3)`} /></label>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="actions">
@@ -162,25 +189,26 @@ export function Subjects({ state, risks, byId, actions }) {
         </div>
       </form>
 
-      <label className="card">Daily study time: <b>{fmtHours(dailyHours)}</b>
-        <input type="range" min="0.5" max="16" step="0.5" value={dailyHours} onChange={(e) => actions.setDaily(Number(e.target.value))} />
-      </label>
-
       <div className="grid">
-        {subjects.map((s) => {
-          const risk = risks.find((r) => r.id === s.id)
+        {subjects.map((x, i) => {
+          const risk = risks.find((r) => r.id === x.id)
           return (
-            <article key={s.id} className={`card subject ${cls(risk.status)}`}>
-              <Ring percent={percentOf(s)} color={byId[s.id].color} size={84} label={`${s.name} ${percentOf(s)} percent done`}><b>{percentOf(s)}%</b></Ring>
-              <div>
-                <h3>{s.name}</h3>
-                <Stars n={s.difficulty} />
-                <p className="muted">{fmtDate(s.examDate)} · {fmtHours(remainingHours(s))} left</p>
+            <article key={x.id} className={`card scard rise ${cls(risk.status)}`} style={{ '--c': byId[x.id].color, '--i': i }}>
+              <header>
+                <div><h3>{x.name}</h3><Stars n={x.difficulty} /></div>
                 <span className={`badge ${cls(risk.status)}`}>{risk.status}</span>
-                <div className="actions">
-                  <button className="ghost small" onClick={() => { setEditing(s.id); setForm({ name: s.name, examDate: s.examDate, difficulty: s.difficulty, hours: s.hours }); setError(''); window.scrollTo(0, 0) }}>Edit</button>
-                  <button className="ghost small" onClick={() => { if (window.confirm(`Delete ${s.name}?`)) { actions.setSubjects(subjects.filter((x) => x.id !== s.id)); if (editing === s.id) cancel() } }}>Delete</button>
+              </header>
+              <div className="scardbody">
+                <Ring percent={percentOf(x)} color={byId[x.id].color} size={96} label={`${x.name} ${percentOf(x)} percent done`}><b>{percentOf(x)}%</b></Ring>
+                <div className="countdown">
+                  <strong>{risk.daysLeft > 0 ? risk.daysLeft : '–'}</strong>
+                  <span>{risk.daysLeft > 0 ? `day${risk.daysLeft === 1 ? '' : 's'} left` : 'exam passed'}</span>
                 </div>
+              </div>
+              <p className="muted">📅 {fmtDate(x.examDate)} · ⏱ {fmtHours(remainingHours(x))} to study</p>
+              <div className="actions">
+                <button className="ghost small" onClick={() => edit(x)}>Edit</button>
+                <button className="ghost small" onClick={() => remove(x)}>Delete</button>
               </div>
             </article>
           )
@@ -307,31 +335,55 @@ export function Focus({ plan, byId, timer }) {
 
 export function Progress({ state, byId, history }) {
   const { subjects } = state
+  const total = subjects.reduce((n, s) => n + requiredHours(s), 0)
+  const done = total - subjects.reduce((n, s) => n + remainingHours(s), 0)
+  const overall = total ? Math.round((100 * done) / total) : 0
+  const run = streak(history)
+  const awards = badges(history, subjects, remainingHours)
+  const won = awards.filter((b) => b.got).length
+  const stats = [
+    { icon: '🔥', value: run, label: 'day streak' },
+    { icon: '⏱️', value: hoursDone(history), label: 'hours from Done days' },
+    { icon: '🔁', value: history.filter((h) => !h.completed).length, label: 'missed days replanned' },
+  ]
+
   return (
     <>
-      <div className="grid">
-        <div className="card stat glow"><small>Study streak</small><strong>{streak(history)}</strong><span>completed days in a row 🔥</span></div>
-        <div className="card stat"><small>Hours completed</small><strong>{hoursDone(history)}</strong><span>from your Done days</span></div>
-        <div className="card stat"><small>Days missed</small><strong>{history.filter((h) => !h.completed).length}</strong><span>recovered by replanning</span></div>
-      </div>
+      <section className="pagehero progresshero">
+        <Ring percent={overall} color="var(--glow)" size={150} label={`${overall} percent of all study done`}><b>{overall}%</b></Ring>
+        <div>
+          <h2>{overall === 100 ? 'All revised!' : run ? 'You are on a roll' : 'Your journey starts today'}</h2>
+          <p>{fmtHours(done)} done out of {fmtHours(total)} planned</p>
+          <div className="herostats">
+            {stats.map((x) => (
+              <div key={x.label}><span aria-hidden="true">{x.icon}</span><b>{x.value}</b><small>{x.label}</small></div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section className="card">
-        <h2>Done vs left</h2>
+        <h2>Subject by subject</h2>
         {!subjects.length && <p className="muted">Add a subject to see progress.</p>}
-        <ul className="bars">
-          {subjects.map((s) => (
-            <li key={s.id}>
-              <div className="row"><b>{s.name}</b><span className="muted">{fmtHours(requiredHours(s) - remainingHours(s))} done · {fmtHours(remainingHours(s))} left</span></div>
-              <div className="bar"><div style={{ width: percentOf(s) + '%', background: byId[s.id].color }} /></div>
+        <ul className="ptiles">
+          {subjects.map((s, i) => (
+            <li key={s.id} className="rise" style={{ '--c': byId[s.id].color, '--i': i }}>
+              <div className="row"><b>{s.name}</b><strong>{percentOf(s)}%</strong></div>
+              <div className="pbar"><div style={{ width: percentOf(s) + '%' }} /></div>
+              <small className="muted">{fmtHours(requiredHours(s) - remainingHours(s))} done · {fmtHours(remainingHours(s))} left</small>
             </li>
           ))}
         </ul>
       </section>
+
       <section className="card">
-        <h2>Achievements</h2>
-        <div className="grid">
-          {badges(history, subjects, remainingHours).map((b) => (
-            <div key={b.name} className={`award ${b.got ? 'got' : ''}`}>
-              <span aria-hidden="true">{b.icon}</span><div><b>{b.name}</b><small>{b.got ? 'Unlocked' : b.hint}</small></div>
+        <div className="row"><h2>Achievements</h2><b>{won} of {awards.length}</b></div>
+        <div className="medals">
+          {awards.map((b, i) => (
+            <div key={b.name} className={`medal rise ${b.got ? 'got' : ''}`} style={{ '--i': i }}>
+              <span aria-hidden="true">{b.icon}</span>
+              <b>{b.name}</b>
+              <small>{b.got ? 'Unlocked' : `🔒 ${b.hint}`}</small>
             </div>
           ))}
         </div>
