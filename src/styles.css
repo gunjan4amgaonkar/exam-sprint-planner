@@ -363,6 +363,24 @@ h1 { background-image: linear-gradient(90deg, var(--glow), var(--violet)); }
 @keyframes grow { from { width: 0; } }
 @keyframes bob { 50% { transform: translateY(-5px); } }
 
+/* Why this today? */
+.blocks.whylist li { display: block; padding: 0; overflow: hidden; transform: none; }
+.blocks.whylist .whyhead { display: flex; width: 100%; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; background: none; border-radius: 0; box-shadow: none; color: var(--text); transform: none; }
+.whyhead span { flex: 1; }
+.whyhead em { font-style: normal; font-size: .75rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; color: #fff; background: linear-gradient(135deg, var(--indigo), var(--violet)); box-shadow: 0 0 14px #8b5cf677; }
+.whybody { display: grid; gap: 12px; padding: 4px 14px 16px; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--c) 14%, transparent)); animation: risein .35s ease-out; }
+.whybody p { margin: 0; }
+.whybody small { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips span { padding: 5px 12px; border-radius: 99px; font-size: .8rem; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.scores { display: grid; gap: 7px; }
+.scores > div { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) 2.6rem; gap: 10px; align-items: center; font-size: .82rem; opacity: .6; }
+.scores > div.me { opacity: 1; font-weight: 700; }
+.scores span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scores i { height: 9px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.scores u { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--indigo), var(--c)); box-shadow: 0 0 10px var(--c); animation: grow .8s ease-out backwards; }
+.scores b { text-align: right; }
+
 @keyframes drift { to { transform: translate(8vw, 8vh) scale(1.15); } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes spin { to { transform: rotate(360deg); } }

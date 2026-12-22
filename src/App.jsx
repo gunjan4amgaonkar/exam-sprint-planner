@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { addDays, buildPlan, daysBetween, finishDay, recoveryHours, remainingHours, requiredHours, riskReport, todayISO } from './planner.js'
+import { useEffect, useRef, useState } from 'react'
+import { addDays, buildPlan, daysBetween, finishDay, focusedHours, logFocus, recoveryHours, remainingHours, requiredHours, riskReport, todayISO } from './planner.js'
 import { Confetti, usePomodoro } from './Effects.jsx'
 import Icon from './Icons.jsx'
 import Intro from './Intro.jsx'
@@ -40,11 +40,23 @@ export default function App() {
   const [burst, setBurst] = useState(0)
   const [shake, setShake] = useState(false)
   const timer = usePomodoro()
+  const [focusId, setFocusId] = useState('')
+  const counted = useRef(0)
   const [entrance, setEntrance] = useState('entry-wait')
   const [version, setVersion] = useState(0)
   const [healed, setHealed] = useState([])
   const closeReport = () => { setReport(null); setVersion((v) => v + 1) }
 
+  // A finished focus round adds its 25 minutes to the chosen subject
+  useEffect(() => {
+    if (timer.rounds <= counted.current) return
+    counted.current = timer.rounds
+    const subject = state.subjects.find((s) => s.id === focusId)
+    if (!subject) return
+    setState((s) => logFocus(s, focusId, 25 / 60))
+    setNotice({ text: `25 min of ${subject.name} added to your progress.` })
+    setBurst(Date.now())
+  }, [timer.rounds])
   useEffect(() => write(KEY, state), [state])
   useEffect(() => write(HISTORY, history), [history])
   useEffect(() => { document.documentElement.dataset.theme = theme; write(THEME, theme) }, [theme])
@@ -75,9 +87,10 @@ export default function App() {
   }, [shake])
 
   const { subjects, dailyHours, today } = state
-  const plan = buildPlan(subjects, dailyHours, today)
-  const risks = riskReport(subjects, dailyHours, today)
-  const recovery = recoveryHours(subjects, dailyHours, today)
+  const used = focusedHours(state)
+  const plan = buildPlan(subjects, dailyHours, today, used)
+  const risks = riskReport(subjects, dailyHours, today, used)
+  const recovery = recoveryHours(subjects, dailyHours, today, used)
   const byId = Object.fromEntries(subjects.map((s, i) => [s.id, { ...s, color: COLORS[i % COLORS.length] }]))
   const alert = risks.some((r) => r.status === 'At Risk')
 
@@ -98,7 +111,8 @@ export default function App() {
     endDay: (completed) => {
       const next = finishDay(state, completed)
       setState(next)
-      setHistory([...history, { date: today, completed, blocks: plan.days[0]?.blocks || [] }])
+      const focused = Object.entries(state.focused || {}).map(([id, hours]) => ({ id, hours }))
+      setHistory([...history, { date: today, completed, blocks: [...(plan.days[0]?.blocks || []), ...focused] }])
       if (completed) {
         setBurst(Date.now())
         setNotice({ text: 'Day completed. Nice work!' })
@@ -118,6 +132,14 @@ export default function App() {
   }
 
   const needsData = !subjects.length && (page === 'home' || page === 'plan' || page === 'focus')
+  // Stop early and keep the time already studied
+  const logNow = (id) => {
+    const hours = (timer.total - timer.left) / 3600
+    const name = byId[id].name
+    setState((s) => logFocus(s, id, hours))
+    setNotice({ text: `${Math.round(hours * 60)} min of ${name} added to your progress.` })
+    timer.reset('focus')
+  }
   const shared = { state, plan, risks, byId, actions, version, healed }
 
   return (
@@ -168,7 +190,7 @@ export default function App() {
         {needsData ? <EmptyState onSample={loadSample} />
           : page === 'subjects' ? <Subjects {...shared} />
           : page === 'plan' ? <Plan {...shared} />
-          : page === 'focus' ? <Focus {...shared} timer={timer} />
+          : page === 'focus' ? <Focus {...shared} timer={timer} focusId={focusId} setFocusId={setFocusId} logNow={logNow} notice={notice} />
           : page === 'progress' ? <Progress {...shared} history={history} />
           : <Home {...shared} recovery={recovery} notice={notice} />}
       </main>

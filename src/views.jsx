@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { addDays, daysBetween, remainingHours, requiredHours } from './planner.js'
+import { addDays, daysBetween, focusedHours, remainingHours, requiredHours } from './planner.js'
 import { Radar, Ring } from './Effects.jsx'
 import { badges, hoursDone, streak } from './stats.js'
 import { DayBars, Donut, StatCard } from './Charts.jsx'
 import Orbit from './Orbit.jsx'
+import Why from './Why.jsx'
 
 export const fmtDate = (iso) =>
   new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -93,12 +94,9 @@ export function Home({ state, plan, risks, byId, recovery, notice, actions, heal
 
       <section className="card sprint glow">
         <h2>Today's Revision</h2>
-        {blocks.length === 0 && <p className="muted">{plan.days.length ? 'Nothing to study today.' : 'No upcoming exams.'}</p>}
-        <ul className="blocks">
-          {blocks.map((b) => (
-            <li key={b.id} style={{ borderColor: byId[b.id].color }}><span>{byId[b.id].name}</span><b>{fmtHours(b.hours)}</b></li>
-          ))}
-        </ul>
+        {focusedHours(state) > 0 && <p className="muted">🎯 {fmtHours(focusedHours(state))} already logged with the Focus timer today.</p>}
+        {blocks.length === 0 && <p className="muted">{plan.days.length ? 'Nothing more to study today.' : 'No upcoming exams.'}</p>}
+        <Why blocks={blocks} subjects={subjects} today={today} byId={byId} />
         {plan.days.length > 0 && (
           <div className="actions big">
             <button className="done" onClick={() => actions.endDay(true)}>✓ Done Today</button>
@@ -306,30 +304,50 @@ export function Plan({ state, plan, byId, actions, version }) {
   )
 }
 
-export function Focus({ plan, byId, timer }) {
-  const blocks = plan.days[0]?.blocks || []
-  const [subject, setSubject] = useState('')
-  const chosen = blocks.find((b) => b.id === subject) || blocks[0]
+export function Focus({ state, plan, byId, timer, focusId, setFocusId, logNow, notice }) {
+  const open = state.subjects.filter((s) => s.examDate > state.today && remainingHours(s) > 0)
+  const planned = plan.days[0]?.blocks[0]?.id
+  const chosen = open.find((s) => s.id === focusId) || open.find((s) => s.id === planned) || open[0]
+  const elapsed = timer.total - timer.left
+  const focusing = timer.mode === 'focus'
   const mm = String(Math.floor(timer.left / 60)).padStart(2, '0')
   const ss = String(timer.left % 60).padStart(2, '0')
+  const start = () => {
+    if (!timer.running && focusing && chosen) setFocusId(chosen.id)
+    timer.toggle()
+  }
   return (
-    <section className="card glow center">
-      <h2>{timer.mode === 'focus' ? 'Focus session' : 'Break time'}</h2>
-      {blocks.length > 0 && (
+    <>
+      {notice && !notice.bad && <div className="banner good" role="status">{notice.text}</div>}
+      <section className="card glow center">
+        <h2>{focusing ? 'Focus session' : 'Break time'}</h2>
         <div className="actions centered">
-          {blocks.map((b) => <button key={b.id} className={`small ${chosen?.id === b.id ? '' : 'ghost'}`} aria-pressed={chosen?.id === b.id} onClick={() => setSubject(b.id)}>{byId[b.id].name}</button>)}
+          {open.map((s) => (
+            <button key={s.id} className={`small ${chosen?.id === s.id ? '' : 'ghost'}`} aria-pressed={chosen?.id === s.id} disabled={focusing && elapsed > 0} onClick={() => setFocusId(s.id)}>{s.name}</button>
+          ))}
         </div>
+        <Ring percent={(100 * timer.left) / timer.total} color={focusing ? 'var(--violet)' : 'var(--safe)'} size={260} label={`${mm} minutes ${ss} seconds left`}>
+          <b className="clock">{mm}:{ss}</b><small>{chosen ? chosen.name : 'Nothing left to study'}</small>
+        </Ring>
+        <div className="actions centered">
+          <button onClick={start}>{timer.running ? 'Pause' : 'Start'}</button>
+          {focusing && elapsed >= 60 && chosen && <button className="done" onClick={() => logNow(chosen.id)}>✓ Log {Math.floor(elapsed / 60)} min now</button>}
+          <button className="ghost" onClick={() => timer.reset()}>Reset</button>
+          <button className="ghost" onClick={() => timer.reset(focusing ? 'break' : 'focus')}>Switch to {focusing ? 'break' : 'focus'}</button>
+        </div>
+        <p className="muted">Finished focus time is added to the subject's progress automatically.</p>
+      </section>
+      {focusedHours(state) > 0 && (
+        <section className="card">
+          <h2>Focused today · {fmtHours(focusedHours(state))}</h2>
+          <ul className="blocks">
+            {Object.entries(state.focused).filter(([id]) => byId[id]).map(([id, h]) => (
+              <li key={id} style={{ borderColor: byId[id].color }}><span>{byId[id].name}</span><b>{fmtHours(h)}</b></li>
+            ))}
+          </ul>
+        </section>
       )}
-      <Ring percent={(100 * timer.left) / timer.total} color={timer.mode === 'focus' ? 'var(--violet)' : 'var(--safe)'} size={260} label={`${mm} minutes ${ss} seconds left`}>
-        <b className="clock">{mm}:{ss}</b><small>{chosen ? byId[chosen.id].name : 'No session today'}</small>
-      </Ring>
-      <div className="actions centered">
-        <button onClick={timer.toggle}>{timer.running ? 'Pause' : 'Start'}</button>
-        <button className="ghost" onClick={() => timer.reset()}>Reset</button>
-        <button className="ghost" onClick={() => timer.reset(timer.mode === 'focus' ? 'break' : 'focus')}>Switch to {timer.mode === 'focus' ? 'break' : 'focus'}</button>
-      </div>
-      <p className="muted">{timer.rounds} focus round{timer.rounds === 1 ? '' : 's'} this visit. Press Done Today on Home to record your plan.</p>
-    </section>
+    </>
   )
 }
 
@@ -343,7 +361,7 @@ export function Progress({ state, byId, history }) {
   const won = awards.filter((b) => b.got).length
   const stats = [
     { icon: '🔥', value: run, label: 'day streak' },
-    { icon: '⏱️', value: hoursDone(history), label: 'hours from Done days' },
+    { icon: '⏱️', value: fmtHours(hoursDone(history)), label: 'studied on Done days' },
     { icon: '🔁', value: history.filter((h) => !h.completed).length, label: 'missed days replanned' },
   ]
 
