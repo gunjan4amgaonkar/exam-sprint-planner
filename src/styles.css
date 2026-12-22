@@ -28,7 +28,7 @@ nav a[aria-current] { color: #fff; background: linear-gradient(100deg, var(--ind
 main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; width: 100%; max-width: 980px; margin: 0 auto; padding: 22px; }
 header, .row, .banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px; backdrop-filter: blur(14px); animation: rise .4s both; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px; backdrop-filter: blur(14px); animation: rise .4s backwards; transition: transform .25s, box-shadow .25s; }
 .glow { border-color: #a855f766; box-shadow: 0 0 36px #6366f12e; }
 .center { text-align: center; display: grid; gap: 14px; justify-items: center; padding: 34px 18px; }
 
@@ -108,6 +108,24 @@ input[type=range] { padding: 0; accent-color: var(--violet); }
 .confetti { position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
 .confetti span { position: absolute; top: -20px; width: 9px; height: 15px; animation: fall 2s ease-in both; }
 .shake { animation: shake .45s; }
+
+/* Gradient + glow on hover, tap and keyboard focus */
+.card { background: linear-gradient(150deg, color-mix(in srgb, var(--indigo) 12%, var(--surface)), var(--surface) 45%, color-mix(in srgb, var(--cyan) 9%, var(--surface))); }
+.card:hover, .card:active, .card:focus-within {
+  border-color: transparent;
+  background:
+    linear-gradient(140deg, color-mix(in srgb, var(--indigo) 24%, var(--solid)), color-mix(in srgb, var(--violet) 16%, var(--solid)) 50%, color-mix(in srgb, var(--cyan) 20%, var(--solid))) padding-box,
+    linear-gradient(120deg, var(--indigo), var(--violet), var(--cyan)) border-box;
+  box-shadow: 0 0 18px #a855f788, 0 0 46px #22d3ee44;
+  transform: translateY(-3px); }
+.modal.card:hover { transform: none; }
+.blocks li, .legend li, .timeline li, .award, .cell, .chip { transition: background .2s, box-shadow .2s, transform .2s; }
+.blocks li:hover, .blocks li:active, .legend li:hover, .legend li:active, .timeline li:hover, .timeline li:active, .award:hover, .award:active {
+  background: linear-gradient(100deg, #6366f155, #a855f73d, #22d3ee40); box-shadow: 0 0 20px #a855f766; transform: translateX(4px); }
+.legend li, .timeline li { border-radius: 10px; padding-inline: 8px; }
+.cell:hover, .cell:active, .chip:hover, .chip:active { box-shadow: 0 0 14px 2px #22d3ee99; transform: scale(1.08); }
+nav a:hover, nav a:active { box-shadow: 0 0 18px #a855f766; }
+button:active, .button:active { box-shadow: 0 0 26px 4px #22d3ee88; transform: scale(.97); }
 
 @keyframes drift { to { transform: translate(8vw, 8vh) scale(1.15); } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
