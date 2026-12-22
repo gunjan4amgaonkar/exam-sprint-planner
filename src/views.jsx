@@ -3,6 +3,7 @@ import { addDays, daysBetween, remainingHours, requiredHours } from './planner.j
 import { Radar, Ring } from './Effects.jsx'
 import { badges, hoursDone, streak } from './stats.js'
 import { DayBars, Donut, StatCard } from './Charts.jsx'
+import Orbit from './Orbit.jsx'
 
 export const fmtDate = (iso) =>
   new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -75,6 +76,8 @@ export function Home({ state, plan, risks, byId, recovery, notice, actions, heal
         <StatCard title="Next exam" value={next ? `${soon}d` : '–'} icon="⏳" note={next ? `${next.name} · ${fmtDate(next.examDate)}` : 'none scheduled'} />
         <StatCard title="Plan health" value={`${health}%`} icon="%" note={atRisk.length ? `${fmtHours(short)} will not fit` : 'everything fits'} />
       </div>
+
+      <Orbit subjects={subjects} today={today} risks={risks} byId={byId} />
 
       <div className="charts">
         <section className="card">

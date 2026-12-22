@@ -311,6 +311,27 @@ h1 { background-image: linear-gradient(90deg, var(--glow), var(--violet)); }
 @keyframes arrive { from { opacity: 0; transform: translateY(60px) scale(.92); } }
 @media (prefers-reduced-motion: reduce) { .floater { display: none; } }
 
+/* Exam Orbit */
+.orbitbox { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 20px; align-items: center; overflow: hidden; }
+.orbitpick { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 14px; padding: 14px 16px; border-radius: 14px; border-left: 4px solid var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.orbitpick b { font-size: 1.15rem; }
+.orbit { position: relative; width: 100%; max-width: 420px; aspect-ratio: 1; justify-self: center; }
+.core { position: absolute; inset: 41%; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 800; color: #fff; background: radial-gradient(circle at 35% 30%, var(--violet), var(--indigo)); box-shadow: 0 0 34px var(--indigo); animation: corepulse 2.8s ease-in-out infinite; }
+.oring, .oarm { position: absolute; border-radius: 50%; pointer-events: none; }
+.oring { border: 1px dashed color-mix(in srgb, var(--cyan) 35%, transparent); }
+.oarm { inset: 0; transform: rotate(var(--a)); animation: orbit var(--t) linear infinite; }
+.planet { position: absolute; left: 50%; width: var(--size); height: var(--size); margin: calc(var(--size) / -2); padding: 0; border-radius: 50%; pointer-events: auto; background: none; box-shadow: none; transform: none; }
+.planet span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; font-size: .72rem; font-weight: 800; color: #06101c; background: radial-gradient(circle at 32% 28%, #fff, var(--c) 55%); box-shadow: 0 0 18px var(--c); transform: rotate(calc(var(--a) * -1)); animation: upright var(--t) linear infinite; }
+.planet:hover, .planet:focus-visible { transform: scale(1.12); }
+.planet.on span { outline: 2px solid #fff; outline-offset: 3px; }
+.planet.danger span { animation: upright var(--t) linear infinite, danger 1s ease-in-out infinite; }
+.orbit.held .oarm, .orbit.held .planet span, .orbit:has(.planet:hover) .oarm, .orbit:has(.planet:hover) .planet span { animation-play-state: paused; }
+@keyframes orbit { from { transform: rotate(var(--a)); } to { transform: rotate(calc(var(--a) + 360deg)); } }
+@keyframes upright { from { transform: rotate(calc(var(--a) * -1)); } to { transform: rotate(calc(var(--a) * -1 - 360deg)); } }
+@keyframes danger { 50% { box-shadow: 0 0 0 7px #fb718566, 0 0 30px #fb7185; } }
+@keyframes corepulse { 50% { box-shadow: 0 0 60px var(--violet); } }
+@media print { .orbitbox { display: none; } }
+
 @keyframes drift { to { transform: translate(8vw, 8vh) scale(1.15); } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes spin { to { transform: rotate(360deg); } }
