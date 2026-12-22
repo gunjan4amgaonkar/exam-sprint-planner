@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { addDays, buildPlan, daysBetween, finishDay, recoveryHours, remainingHours, requiredHours, riskReport, todayISO } from './planner.js'
 import { Confetti, usePomodoro } from './Effects.jsx'
 import Icon from './Icons.jsx'
+import Intro from './Intro.jsx'
 import { EmptyState, Focus, Home, Plan, Progress, Subjects, fmtDate } from './views.jsx'
 
 const KEY = 'exam-sprint-v1'
@@ -115,6 +116,7 @@ export default function App() {
 
   return (
     <div className={`shell ${alert ? 'alert' : ''}`}>
+      <Intro />
       <div className="aurora" aria-hidden="true"><i /><i /><i /></div>
       {burst > 0 && <Confetti id={burst} />}
 
