@@ -1,0 +1,189 @@
+/* ============================================================================
+   REVIZE START-UP ANIMATION - STYLES
+   ----------------------------------------------------------------------------
+   Text, scene lengths and subjects are edited in Intro.jsx (CONFIG block).
+   This file controls how it LOOKS and MOVES. Start with the settings below.
+   ========================================================================== */
+
+.rz-intro {
+  /* ---------- EDIT ME: COLOURS ---------- */
+  --rz-bg-center: #0b2540;      /* background, middle of the screen */
+  --rz-bg-edge: #04090f;        /* background, edges of the screen */
+  --rz-panic: #fb7185;          /* red used in the "chaos" scene */
+  --rz-calm: #22d3ee;           /* cyan used once things are sorted */
+  --rz-brand-a: #22d3ee;        /* logo gradient start */
+  --rz-brand-b: #6366f1;        /* logo gradient end */
+  --rz-name: #c4b5fd;           /* brand name letters */
+  --rz-name-glow: #8b5cf6;      /* glow behind the brand name */
+  --rz-text: #eef0ff;           /* headline and tagline text */
+  --rz-soft: #9aa3c7;           /* small grey text */
+
+  /* ---------- EDIT ME: SIZES ---------- */
+  --rz-cell: clamp(26px, 6vw, 46px);   /* size of one study block */
+  --rz-gap: clamp(6px, 1.4vw, 10px);   /* space between blocks in the calendar */
+  --rz-center-y: 42%;                  /* how far down the screen the calendar sits */
+  --rz-logo: 92px;                     /* logo square size */
+
+  /* ---------- EDIT ME: MOTION ---------- */
+  --rz-fly: 900ms;                               /* how long a block takes to fly into place */
+  --rz-stagger: 28ms;                            /* delay between one block and the next */
+  --rz-bounce: cubic-bezier(.2, .9, .3, 1.3);    /* springy landing (last number = bounciness) */
+  --rz-collapse: 550ms;                          /* how fast the calendar folds into the logo */
+
+  /* (calculated - no need to edit) distance from one block to the next */
+  --rz-step: calc(var(--rz-cell) + var(--rz-gap));
+}
+
+/* ---------------------------------------------------------------------------
+   Full-screen layer
+   ------------------------------------------------------------------------ */
+.rz-intro {
+  position: fixed; inset: 0; z-index: 50; overflow: hidden; cursor: pointer;
+  color: var(--rz-text); text-align: center;
+  font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
+  background: radial-gradient(circle at 50% var(--rz-center-y), var(--rz-bg-center), var(--rz-bg-edge) 65%);
+}
+/* Red "panic" glow: visible in the chaos scene, fades away when sorted */
+.rz-intro::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at 50% var(--rz-center-y), color-mix(in srgb, var(--rz-panic) 30%, transparent), transparent 60%);
+  transition: opacity .7s; opacity: 0;
+}
+.rz-intro[data-scene='chaos']::before { opacity: 1; animation: rz-throb .8s ease-in-out infinite; }
+
+/* ---------------------------------------------------------------------------
+   SCENE 1 + 2: the study blocks
+   Each block has two positions: "mess" (scattered) and "grid" (calendar).
+   ------------------------------------------------------------------------ */
+.rz-field { position: absolute; left: 50%; top: var(--rz-center-y); width: 0; height: 0; }
+
+.rz-tile {
+  position: absolute; width: var(--rz-cell); height: var(--rz-cell);
+  margin: calc(var(--rz-cell) / -2);
+  /* scattered position */
+  transform: translate(var(--mx), var(--my)) rotate(var(--mr)) scale(var(--ms));
+  transition: transform var(--rz-fly) var(--rz-bounce), opacity .4s;
+  transition-delay: calc(var(--i) * var(--rz-stagger));
+  animation: rz-appear .5s ease-out backwards;
+  animation-delay: calc(var(--i) * 30ms);
+}
+/* The coloured square itself (kept separate so it can wobble on its own) */
+.rz-tile i {
+  display: block; width: 100%; height: 100%; border-radius: 28%;
+  background: var(--rz-panic); opacity: .75;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--rz-panic) 60%, transparent);
+  transition: background .5s, box-shadow .5s, opacity .5s, border-radius .5s;
+  transition-delay: calc(var(--i) * var(--rz-stagger) + 250ms);
+}
+.rz-intro[data-scene='chaos'] .rz-tile i {
+  animation: rz-wobble 1.1s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -170ms);
+}
+
+/* calendar position (scene 2 onwards) */
+.rz-intro:not([data-scene='chaos']) .rz-tile {
+  transform: translate(calc(var(--gx) * var(--rz-step)), calc(var(--gy) * var(--rz-step)));
+}
+.rz-intro:not([data-scene='chaos']) .rz-tile i {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 100%, #fff 0%), color-mix(in srgb, var(--c) 70%, #000));
+  box-shadow: 0 0 20px color-mix(in srgb, var(--c) 55%, transparent);
+  opacity: 1;
+}
+
+/* SCENE 3: every block folds into the centre, where the logo appears */
+.rz-intro[data-scene='brand'] .rz-tile,
+.rz-intro[data-scene='out'] .rz-tile {
+  transform: translate(0, 0) scale(0) rotate(180deg);
+  opacity: 0;
+  transition: transform var(--rz-collapse) cubic-bezier(.6, 0, .9, .4), opacity var(--rz-collapse);
+  transition-delay: calc(var(--i) * 12ms);
+}
+
+/* Weekday letters above the calendar */
+.rz-days {
+  position: absolute; left: 0; display: flex; gap: var(--rz-gap);
+  top: calc(var(--rz-rows) * var(--rz-step) / -2 - 30px);
+  transform: translateX(-50%);
+  opacity: 0; transition: opacity .3s;
+}
+.rz-days span { width: var(--rz-cell); font-size: .8rem; font-weight: 700; letter-spacing: .08em; color: var(--rz-soft); }
+.rz-intro[data-scene='sort'] .rz-days { opacity: 1; transition: opacity .5s .9s; }
+
+/* White flash when the plan snaps together */
+.rz-flash {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at 50% var(--rz-center-y), #fff, var(--rz-calm) 30%, transparent 70%);
+  animation: rz-flash .7s ease-out forwards;
+}
+
+/* ---------------------------------------------------------------------------
+   Headline under the blocks (scenes 1 and 2)
+   ------------------------------------------------------------------------ */
+.rz-headline {
+  position: absolute; left: 0; right: 0; padding: 0 20px;
+  top: calc(var(--rz-center-y) + var(--rz-rows) * var(--rz-step) / 2 + 28px);
+}
+.rz-headline p {
+  margin: 0; font-size: clamp(1.4rem, 5vw, 2.4rem); font-weight: 800; line-height: 1.2;
+  animation: rz-letter .5s ease-out backwards; animation-delay: calc(.25s + var(--i) * .45s);
+}
+.rz-intro[data-scene='chaos'] .rz-headline p { color: var(--rz-panic); text-shadow: 0 0 26px color-mix(in srgb, var(--rz-panic) 60%, transparent); }
+.rz-intro[data-scene='sort'] .rz-headline p { color: var(--rz-calm); text-shadow: 0 0 26px color-mix(in srgb, var(--rz-calm) 60%, transparent); animation-delay: calc(.7s + var(--i) * .35s); }
+
+/* Subject names with a colour dot */
+.rz-legend { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; font-size: .85rem; font-weight: 600; color: var(--rz-soft); animation: rz-letter .5s ease-out 1.2s backwards; }
+.rz-legend li::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 3px; background: var(--c); box-shadow: 0 0 10px var(--c); }
+
+/* ---------------------------------------------------------------------------
+   SCENE 3: logo, name, tagline
+   ------------------------------------------------------------------------ */
+.rz-brand {
+  position: absolute; left: 0; right: 0; top: var(--rz-center-y); padding: 0 20px;
+  transform: translateY(calc(var(--rz-logo) / -2));
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+}
+.rz-logo {
+  position: relative; width: var(--rz-logo); height: var(--rz-logo); display: grid; place-items: center;
+  border-radius: 26%; color: #fff;
+  background: linear-gradient(135deg, var(--rz-brand-a), var(--rz-brand-b));
+  box-shadow: 0 0 60px var(--rz-brand-b);
+  animation: rz-logo .7s var(--rz-bounce) .35s backwards;
+}
+/* the lightning bolt draws itself */
+.rz-logo path { stroke-dasharray: 70; animation: rz-draw .8s ease-out .7s backwards; }
+/* two rings that burst out from the logo */
+.rz-wave { position: absolute; inset: 0; border-radius: 26%; border: 2px solid var(--rz-calm); opacity: 0; animation: rz-wave 1s ease-out .55s; }
+.rz-wave + .rz-wave { animation-delay: .8s; border-color: var(--rz-name); }
+
+.rz-name { margin: 0; font-size: clamp(2.6rem, 11vw, 4.6rem); letter-spacing: .18em; padding-left: .18em; line-height: 1; }
+.rz-name b {
+  display: inline-block; font-weight: 800; color: var(--rz-name); text-shadow: 0 0 28px var(--rz-name-glow);
+  animation: rz-letter .5s ease-out backwards; animation-delay: calc(.75s + var(--i) * 80ms);
+}
+.rz-tag { margin: 0; font-weight: 500; font-size: clamp(.95rem, 2.6vw, 1.15rem); animation: rz-letter .6s ease-out 1.3s backwards; }
+
+.rz-skip { position: absolute; bottom: 22px; left: 0; right: 0; color: var(--rz-soft); }
+
+/* ---------------------------------------------------------------------------
+   SCENE 4: a closing circle reveals the app
+   (its length comes from CONFIG.scenes.out in Intro.jsx)
+   ------------------------------------------------------------------------ */
+.rz-intro[data-scene='out'] { pointer-events: none; animation: rz-iris var(--rz-out) cubic-bezier(.7, 0, .3, 1) forwards; }
+
+/* ---------------------------------------------------------------------------
+   Keyframes = the actual movements. "from" is the start, "to" is the end.
+   ------------------------------------------------------------------------ */
+@keyframes rz-appear { from { opacity: 0; transform: translate(var(--mx), var(--my)) rotate(var(--mr)) scale(0); } }
+@keyframes rz-wobble { from { transform: translate(-5px, 4px) rotate(-10deg); } to { transform: translate(6px, -5px) rotate(12deg); } }
+@keyframes rz-throb { 50% { opacity: .55; } }
+@keyframes rz-flash { from { opacity: .85; } to { opacity: 0; transform: scale(1.6); } }
+@keyframes rz-letter { from { opacity: 0; transform: translateY(18px); filter: blur(8px); } }
+@keyframes rz-logo { from { opacity: 0; transform: scale(.1) rotate(-120deg); } }
+@keyframes rz-draw { from { stroke-dashoffset: 70; } }
+@keyframes rz-wave { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(4.5); } }
+@keyframes rz-iris {
+  from { clip-path: circle(150% at 50% var(--rz-center-y)); }
+  to { clip-path: circle(0% at 50% var(--rz-center-y)); }
+}
+
+@media print { .rz-intro { display: none !important; } }

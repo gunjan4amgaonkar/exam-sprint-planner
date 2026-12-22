@@ -263,23 +263,7 @@ header button svg { vertical-align: -2px; }
 .countcard.soon { animation: heartbeat 1.6s ease-in-out infinite; }
 @keyframes heartbeat { 0%, 40%, 100% { transform: scale(1); } 10%, 30% { transform: scale(1.035); box-shadow: 0 0 36px color-mix(in srgb, var(--c) 80%, transparent); } 20% { transform: scale(1); } }
 
-/* Start-up animation */
-.intro { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; color: #eef0ff; cursor: pointer;
-  background: radial-gradient(circle at 50% 45%, #0b2540, #04090f 65%); animation: introout .5s ease-in 2.1s forwards; }
-.introgrid { display: grid; grid-template-columns: repeat(7, 22px); gap: 7px; margin-bottom: 8px; }
-.introgrid span { height: 22px; border-radius: 6px; background: linear-gradient(135deg, var(--cyan), var(--indigo)); box-shadow: 0 0 14px color-mix(in srgb, var(--cyan) 53%, transparent); animation: blockin .5s cubic-bezier(.2,.9,.3,1.4) both; animation-delay: calc(var(--i) * 35ms); }
-.intrologo { width: 76px; height: 76px; display: grid; place-items: center; border-radius: 22px; background: linear-gradient(135deg, var(--cyan), var(--indigo)); box-shadow: 0 0 46px var(--indigo); animation: logoin .6s cubic-bezier(.2,.9,.3,1.5) .6s both; }
-.intrologo path { stroke-dasharray: 70; animation: draw .8s ease-out .8s both; }
-.introname { margin: 0; font-size: clamp(2.4rem, 10vw, 4rem); letter-spacing: .18em; }
-.introname b { display: inline-block; font-weight: 800; color: #c4b5fd; text-shadow: 0 0 24px #8b5cf6; animation: letterin .45s ease-out both; animation-delay: calc(.9s + var(--i) * 80ms); }
-.introtag { margin: 0; font-weight: 500; animation: letterin .5s ease-out 1.5s both; }
-.intro small { position: absolute; bottom: 22px; color: #9aa3c7; }
-@keyframes blockin { from { opacity: 0; transform: translateY(-60px) rotate(-25deg) scale(.4); } }
-@keyframes logoin { from { opacity: 0; transform: scale(.2) rotate(-90deg); } }
-@keyframes draw { from { stroke-dashoffset: 70; } }
-@keyframes letterin { from { opacity: 0; transform: translateY(18px); filter: blur(8px); } }
-@keyframes introout { to { opacity: 0; transform: scale(1.08); visibility: hidden; } }
-@media print { .intro { display: none !important; } }
+/* Start-up animation: see intro.css (text and timing: Intro.jsx) */
 
 /* One brand theme everywhere; only the heading and background glow change per page */
 .shell { --indigo: #6366f1; --violet: #8b5cf6; --cyan: #818cf8; --glow: #38bdf8; }
