@@ -180,6 +180,35 @@ main { max-width: 1240px; }
 .column small { font-size: .65rem; line-height: 16px; }
 @media (max-width: 980px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
+/* Sidebar */
+nav { background: linear-gradient(180deg, color-mix(in srgb, var(--cyan) 8%, var(--solid)), var(--solid) 40%, color-mix(in srgb, var(--indigo) 12%, var(--solid))); border-right: 0; box-shadow: 1px 0 0 var(--line), 8px 0 40px #0ea5e914; gap: 8px; }
+nav::after { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 2px; background: linear-gradient(transparent, #0ea5e9, #6366f1, transparent); background-size: 100% 200%; animation: flow 5s linear infinite; }
+.brand { display: flex; align-items: center; gap: 11px; margin: 0 4px 20px; }
+.brand b { display: block; font-size: 1.3rem; letter-spacing: .12em; background: linear-gradient(90deg, #38bdf8, #818cf8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand small { display: block; font-size: .68rem; font-weight: 500; letter-spacing: 0; }
+.logo { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px; color: #fff; background: linear-gradient(135deg, #0ea5e9, #6366f1); animation: glowpulse 2.8s ease-in-out infinite; }
+nav a { border: 1px solid transparent; transition: color .2s, border-color .2s, box-shadow .2s, transform .2s; }
+nav a:hover, nav a:active { color: var(--text); transform: translateX(4px); border-color: #0ea5e955; }
+nav a[aria-current] { color: var(--text); border-color: transparent; box-shadow: 0 0 22px #0ea5e955;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--cyan) 22%, var(--solid)), color-mix(in srgb, var(--indigo) 22%, var(--solid))) padding-box, linear-gradient(100deg, #0ea5e9, #6366f1) border-box; }
+.navicon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: #0ea5e914; color: var(--cyan); }
+nav a[aria-current] .navicon { color: #fff; background: linear-gradient(135deg, #0ea5e9, #6366f1); box-shadow: 0 0 14px #3b82f6aa; }
+header button svg { vertical-align: -2px; }
+.sidecard { margin-top: auto; padding: 14px; border-radius: 16px; border: 1px solid transparent; background: linear-gradient(var(--solid), var(--solid)) padding-box, linear-gradient(135deg, #0ea5e9, var(--line) 50%, #6366f1) border-box; box-shadow: 0 0 24px #0ea5e92e; }
+.sidecard strong { display: block; font-size: 2rem; line-height: 1.2; }
+.sidecard strong span { font-size: .85rem; font-weight: 500; color: var(--muted); }
+.sidecard p { margin: 0 0 10px; font-weight: 600; font-size: .9rem; overflow-wrap: anywhere; }
+.meter { height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.meter div { height: 100%; background: linear-gradient(90deg, #0ea5e9, #6366f1); }
+@keyframes flow { to { background-position: 0 200%; } }
+@keyframes glowpulse { 0%, 100% { box-shadow: 0 0 12px #0ea5e988; } 50% { box-shadow: 0 0 28px #6366f1cc; } }
+@media (max-width: 760px) {
+  nav { box-shadow: 0 -8px 30px #0ea5e922; }
+  nav::after, .sidecard { display: none; }
+  nav a:hover, nav a:active { transform: none; }
+  .navicon { width: 28px; height: 28px; }
+}
+
 @keyframes drift { to { transform: translate(8vw, 8vh) scale(1.15); } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -204,3 +233,4 @@ main { max-width: 1240px; }
   h1 { color: #000; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+.radarbox { overflow: hidden; overflow: clip; }

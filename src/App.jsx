@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
-import { addDays, buildPlan, finishDay, recoveryHours, riskReport, todayISO } from './planner.js'
+import { addDays, buildPlan, daysBetween, finishDay, recoveryHours, remainingHours, requiredHours, riskReport, todayISO } from './planner.js'
 import { Confetti, usePomodoro } from './Effects.jsx'
+import Icon from './Icons.jsx'
 import { EmptyState, Focus, Home, Plan, Progress, Subjects, fmtDate } from './views.jsx'
 
 const KEY = 'exam-sprint-v1'
 const HISTORY = 'exam-sprint-history'
 const THEME = 'exam-sprint-theme'
 const COLORS = ['#818cf8', '#c084fc', '#22d3ee', '#f472b6', '#60a5fa', '#fb923c']
-const PAGES = [['home', '🏠', 'Home'], ['subjects', '📚', 'Subjects'], ['plan', '🗓️', 'Plan'], ['focus', '🎯', 'Focus'], ['progress', '📈', 'Progress']]
+const PAGES = [['home', 'Dashboard'], ['subjects', 'Subjects'], ['plan', 'Plan'], ['focus', 'Focus'], ['progress', 'Progress']]
 
 const empty = () => ({ subjects: [], dailyHours: 3, today: todayISO() })
 const sample = () => {
@@ -65,6 +66,8 @@ export default function App() {
   const byId = Object.fromEntries(subjects.map((s, i) => [s.id, { ...s, color: COLORS[i % COLORS.length] }]))
   const alert = risks.some((r) => r.status === 'At Risk')
 
+  const nextExam = subjects.filter((x) => x.examDate > today).sort((x, y) => x.examDate.localeCompare(y.examDate))[0]
+
   const change = (patch) => { setState({ ...state, ...patch }); setNotice(null) }
   const clear = (next) => { setState(next); setHistory([]); setNotice(null); setReport(null); timer.reset('focus') }
 
@@ -103,10 +106,23 @@ export default function App() {
       {burst > 0 && <Confetti id={burst} />}
 
       <nav aria-label="Main">
-        <p className="brand">⚡ REVIZE</p>
-        {PAGES.map(([id, icon, label]) => (
-          <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined}><span aria-hidden="true">{icon}</span>{label}</a>
+        <div className="brand">
+          <span className="logo"><Icon name="bolt" size={20} /></span>
+          <div><b>REVIZE</b><small>Plans that adapt</small></div>
+        </div>
+        {PAGES.map(([id, label]) => (
+          <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined}>
+            <span className="navicon"><Icon name={id} /></span>{label}
+          </a>
         ))}
+        {nextExam && (
+          <div className="sidecard">
+            <small>Next exam</small>
+            <strong>{daysBetween(today, nextExam.examDate)}<span> day{daysBetween(today, nextExam.examDate) === 1 ? '' : 's'}</span></strong>
+            <p>{nextExam.name}</p>
+            <div className="meter"><div style={{ width: `${(100 * (requiredHours(nextExam) - remainingHours(nextExam))) / requiredHours(nextExam)}%` }} /></div>
+          </div>
+        )}
       </nav>
 
       <main className={shake ? 'shake' : ''}>
@@ -116,7 +132,7 @@ export default function App() {
             <p className="muted">{new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'} · Planner date: <b>{fmtDate(today)}</b></p>
           </div>
           <div className="actions noprint">
-            <button className="ghost small" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? '☀️ Light' : '🌙 Dark'}</button>
+            <button className="ghost small" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} /> {theme === 'dark' ? 'Light' : 'Dark'}</button>
             <button className="ghost small" onClick={loadSample}>Load sample data</button>
             <button className="ghost small" onClick={() => window.confirm('Delete all subjects and progress?') && clear(empty())}>Reset</button>
           </div>
