@@ -398,6 +398,25 @@ main > header { position: relative; z-index: 20; }
 @keyframes ring { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(16deg); } 80% { transform: rotate(-14deg); } 85% { transform: rotate(9deg); } 90% { transform: rotate(-5deg); } }
 @media (max-width: 700px) { .bellpanel { position: fixed; left: 12px; right: 12px; top: 90px; width: auto; } }
 
+/* Upload timetable */
+.importbox { display: grid; gap: 12px; }
+.importbox h2, .importbox p { margin: 0; }
+.dropzone { display: grid; place-items: center; min-height: 96px; padding: 16px; text-align: center; cursor: pointer; border-radius: 16px; border: 2px dashed var(--violet); background: color-mix(in srgb, var(--indigo) 12%, transparent); transition: background .2s, box-shadow .2s; }
+.dropzone:hover, .dropzone:focus-within { background: color-mix(in srgb, var(--indigo) 24%, transparent); box-shadow: 0 0 24px #8b5cf666; }
+.dropzone input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.dropzone.busy { cursor: wait; animation: busyglow 1.2s ease-in-out infinite; }
+.importbox summary { cursor: pointer; font-weight: 700; }
+.importbox textarea { display: block; width: 100%; box-sizing: border-box; margin: 10px 0; padding: 12px; font: inherit; color: var(--text); background: var(--solid); border: 1px solid var(--line); border-radius: 12px; }
+.importrows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.importrows li { display: grid; grid-template-columns: auto minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; align-items: center; padding: 10px; border-radius: 12px; background: color-mix(in srgb, var(--indigo) 10%, transparent); }
+.importrows li.off { opacity: .55; }
+.importrows input, .importrows select { min-width: 0; width: 100%; box-sizing: border-box; margin: 0; }
+.importrows input[type='checkbox'] { width: 18px; height: 18px; }
+.importrows select { font: inherit; color: var(--text); background: var(--solid); border: 1px solid var(--line); border-radius: 10px; padding: 9px; }
+.importrows small { grid-column: 2 / -1; color: var(--tight); }
+@media (max-width: 600px) { .importrows li { grid-template-columns: auto minmax(0, 1fr); } .importrows li > *:not([type='checkbox']) { grid-column: 2; } }
+@keyframes busyglow { 50% { box-shadow: 0 0 30px var(--violet); } }
+
 @keyframes drift { to { transform: translate(8vw, 8vh) scale(1.15); } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes spin { to { transform: rotate(360deg); } }

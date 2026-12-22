@@ -5,6 +5,7 @@ import { badges, hoursDone, streak } from './stats.js'
 import { DayBars, Donut, StatCard } from './Charts.jsx'
 import Orbit from './Orbit.jsx'
 import Why from './Why.jsx'
+import Import from './Import.jsx'
 
 export const fmtDate = (iso) =>
   new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -24,6 +25,7 @@ export function EmptyState({ onSample }) {
       <p>Add your exams, or try the sample data to see the planner work.</p>
       <div className="actions centered">
         <button onClick={onSample}>Load sample data</button>
+        <a className="button ghost" href="#subjects">📤 Upload timetable</a>
         <a className="button ghost" href="#subjects">Add a subject</a>
       </div>
     </section>
@@ -166,6 +168,8 @@ export function Subjects({ state, risks, byId, actions }) {
           <input type="range" min="0.5" max="16" step="0.5" value={dailyHours} onChange={(e) => actions.setDaily(Number(e.target.value))} />
         </label>
       </section>
+
+      <Import subjects={subjects} today={today} onAdd={(list) => actions.setSubjects([...subjects, ...list])} />
 
       <form className="card form subform" onSubmit={submit} noValidate>
         <h2>{editing ? '✏️ Edit subject' : '➕ Add a subject'}</h2>
