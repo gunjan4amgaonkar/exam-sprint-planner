@@ -1,233 +1,156 @@
 import { useEffect, useState } from 'react'
-import {
-  addDays, buildPlan, daysBetween, finishDay, recoveryHours, remainingHours,
-  requiredHours, riskReport, todayISO,
-} from './planner.js'
-import { Confetti, Hero, tilt } from './Effects.jsx'
+import { addDays, buildPlan, finishDay, recoveryHours, riskReport, todayISO } from './planner.js'
+import { Confetti, usePomodoro } from './Effects.jsx'
+import { EmptyState, Focus, Home, Plan, Progress, Subjects, fmtDate } from './views.jsx'
 
 const KEY = 'exam-sprint-v1'
-const COLORS = ['#7c9cff', '#c78bfa', '#4fd1c5', '#f687b3', '#63b3ed', '#e2b08a']
-const empty = () => ({ subjects: [], dailyHours: 3, today: todayISO() })
+const HISTORY = 'exam-sprint-history'
+const THEME = 'exam-sprint-theme'
+const COLORS = ['#818cf8', '#c084fc', '#22d3ee', '#f472b6', '#60a5fa', '#fb923c']
+const PAGES = [['home', '🏠', 'Home'], ['subjects', '📚', 'Subjects'], ['plan', '🗓️', 'Plan'], ['focus', '🎯', 'Focus'], ['progress', '📈', 'Progress']]
 
+const empty = () => ({ subjects: [], dailyHours: 3, today: todayISO() })
 const sample = () => {
   const today = todayISO()
-  const make = (id, name, inDays, difficulty) =>
-    ({ id, name, examDate: addDays(today, inDays), difficulty, hours: '', done: 0 })
-  return {
-    today,
-    dailyHours: 4,
-    subjects: [
-      make('a', 'DBMS', 4, 4),
-      make('b', 'Data Structures', 7, 5),
-      make('c', 'Mathematics', 10, 4),
-    ],
-  }
+  const make = (id, name, inDays, difficulty) => ({ id, name, examDate: addDays(today, inDays), difficulty, hours: '', done: 0 })
+  return { today, dailyHours: 4, subjects: [make('a', 'DBMS', 4, 4), make('b', 'Data Structures', 7, 5), make('c', 'Mathematics', 10, 4)] }
 }
-
-const load = () => {
+const read = (key, fallback, valid) => {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY))
-    return saved?.subjects ? saved : empty()
+    const saved = JSON.parse(localStorage.getItem(key))
+    return valid(saved) ? saved : fallback
   } catch {
-    return empty()
+    return fallback
   }
 }
-
-const fmtDate = (iso) =>
-  new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
-const fmtHours = (h) => {
-  const m = Math.round(h * 60)
-  return [m >= 60 && `${Math.floor(m / 60)}h`, m % 60 && `${m % 60}m`].filter(Boolean).join(' ') || '0m'
+const write = (key, value) => {
+  try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* storage blocked */ }
 }
+const pageFromHash = () => (PAGES.some(([id]) => id === location.hash.slice(1)) ? location.hash.slice(1) : 'home')
 
 export default function App() {
-  const [state, setState] = useState(load)
-  const [form, setForm] = useState({ name: '', examDate: '', difficulty: 3, hours: '' })
-  const [error, setError] = useState('')
+  const [state, setState] = useState(() => read(KEY, empty(), (s) => Array.isArray(s?.subjects)))
+  const [history, setHistory] = useState(() => read(HISTORY, [], Array.isArray))
+  const [theme, setTheme] = useState(() => read(THEME, 'dark', (t) => t === 'dark' || t === 'light'))
+  const [page, setPage] = useState(pageFromHash)
   const [notice, setNotice] = useState(null)
-
+  const [report, setReport] = useState(null)
   const [burst, setBurst] = useState(0)
   const [shake, setShake] = useState(false)
+  const timer = usePomodoro()
 
+  useEffect(() => write(KEY, state), [state])
+  useEffect(() => write(HISTORY, history), [history])
+  useEffect(() => { document.documentElement.dataset.theme = theme; write(THEME, theme) }, [theme])
+  useEffect(() => {
+    const onHash = () => { setPage(pageFromHash()); window.scrollTo(0, 0) }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
   useEffect(() => {
     if (!burst) return
     const t = setTimeout(() => setBurst(0), 2600)
     return () => clearTimeout(t)
   }, [burst])
-
   useEffect(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* storage blocked */ }
-  }, [state])
+    if (!shake) return
+    const t = setTimeout(() => setShake(false), 500)
+    return () => clearTimeout(t)
+  }, [shake])
 
   const { subjects, dailyHours, today } = state
   const plan = buildPlan(subjects, dailyHours, today)
   const risks = riskReport(subjects, dailyHours, today)
   const recovery = recoveryHours(subjects, dailyHours, today)
-  const atRisk = risks.filter((r) => r.status === 'At Risk')
   const byId = Object.fromEntries(subjects.map((s, i) => [s.id, { ...s, color: COLORS[i % COLORS.length] }]))
-  const todayBlocks = plan.days[0]?.blocks || []
+  const alert = risks.some((r) => r.status === 'At Risk')
 
-  const upcoming = subjects.filter((s) => s.examDate > today).sort((a, b) => a.examDate.localeCompare(b.examDate))
-  const toStudy = upcoming.reduce((n, s) => n + remainingHours(s), 0)
-  const short = atRisk.reduce((n, r) => n + r.short, 0)
-  const health = toStudy ? Math.floor((100 * (toStudy - short)) / toStudy) : 100
+  const change = (patch) => { setState({ ...state, ...patch }); setNotice(null) }
+  const clear = (next) => { setState(next); setHistory([]); setNotice(null); setReport(null); timer.reset('focus') }
 
-  const addSubject = (e) => {
-    e.preventDefault()
-    if (!form.name.trim()) return setError('Enter a subject name.')
-    if (!form.examDate || form.examDate <= today) return setError('Exam date must be after the planner date.')
-    if (form.hours !== '' && !(Number(form.hours) > 0)) return setError('Study hours must be more than 0.')
-    setError('')
-    setState({
-      ...state,
-      subjects: [...subjects, { ...form, name: form.name.trim(), difficulty: Number(form.difficulty), id: String(Date.now()), done: 0 }],
-    })
-    setForm({ name: '', examDate: '', difficulty: 3, hours: '' })
+  const actions = {
+    setSubjects: (list) => change({ subjects: list }),
+    setDaily: (h) => change({ dailyHours: h }),
+    applyRecovery: () => { change({ dailyHours: recovery }); setNotice({ text: 'Recovery plan applied.' }); setReport(null) },
+    endDay: (completed) => {
+      const next = finishDay(state, completed)
+      setState(next)
+      setHistory([...history, { date: today, completed, blocks: plan.days[0]?.blocks || [] }])
+      if (completed) {
+        setBurst(Date.now())
+        setNotice({ text: 'Day completed. Nice work!' })
+      } else {
+        const after = riskReport(next.subjects, next.dailyHours, next.today)
+        setShake(true)
+        setNotice({ bad: true, text: 'Missed day recorded. Your plan was recalculated.' })
+        setReport({
+          rows: after.map((r) => ({ id: r.id, name: byId[r.id].name, before: risks.find((x) => x.id === r.id).status, after: r.status, short: r.short })),
+          recovery: recoveryHours(next.subjects, next.dailyHours, next.today),
+        })
+      }
+    },
+  }
+  const loadSample = () => {
+    if (!subjects.length || window.confirm('Replace your data with sample data?')) { clear(sample()); location.hash = 'home' }
   }
 
-  const endDay = (completed) => {
-    const next = finishDay(state, completed)
-    const after = riskReport(next.subjects, next.dailyHours, next.today)
-    const changes = after
-      .filter((r) => r.status !== risks.find((x) => x.id === r.id).status)
-      .map((r) => `${byId[r.id].name} is now ${r.status}`)
-    const head = completed ? 'Day completed.' : 'Missed day recorded. Plan recalculated.'
-    setNotice({ bad: !completed, text: [head, ...changes].join(' · ') })
-    setState(next)
-    if (completed) setBurst(Date.now())
-    else setShake(true)
-  }
-
-  const reset = () => {
-    if (!window.confirm('Delete all subjects and progress?')) return
-    setState(empty())
-    setNotice(null)
-  }
-
-  const field = (key) => ({ value: form[key], onChange: (e) => setForm({ ...form, [key]: e.target.value }) })
+  const needsData = !subjects.length && (page === 'home' || page === 'plan' || page === 'focus')
+  const shared = { state, plan, risks, byId, actions }
 
   return (
-    <div className={`app ${atRisk.length ? 'alert' : ''} ${shake ? 'shake' : ''}`}
-      onAnimationEnd={(e) => e.animationName === 'shake' && setShake(false)}>
+    <div className={`shell ${alert ? 'alert' : ''}`}>
       <div className="aurora" aria-hidden="true"><i /><i /><i /></div>
       {burst > 0 && <Confetti id={burst} />}
-      <header>
-        <div>
-          <h1>Exam Sprint Planner ⚡</h1>
-          <p>Planner date: <b>{fmtDate(today)}</b></p>
+
+      <nav aria-label="Main">
+        <p className="brand">⚡ Sprint</p>
+        {PAGES.map(([id, icon, label]) => (
+          <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined}><span aria-hidden="true">{icon}</span>{label}</a>
+        ))}
+      </nav>
+
+      <main className={shake ? 'shake' : ''}>
+        <header>
+          <div>
+            <h1>Exam Sprint Planner</h1>
+            <p className="muted">{new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'} · Planner date: <b>{fmtDate(today)}</b></p>
+          </div>
+          <div className="actions noprint">
+            <button className="ghost small" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? '☀️ Light' : '🌙 Dark'}</button>
+            <button className="ghost small" onClick={loadSample}>Load sample data</button>
+            <button className="ghost small" onClick={() => window.confirm('Delete all subjects and progress?') && clear(empty())}>Reset</button>
+          </div>
+        </header>
+        {page !== 'focus' && timer.running && <a className="banner good" href="#focus">Focus timer running · {Math.ceil(timer.left / 60)} min left</a>}
+
+        {needsData ? <EmptyState onSample={loadSample} />
+          : page === 'subjects' ? <Subjects {...shared} />
+          : page === 'plan' ? <Plan {...shared} />
+          : page === 'focus' ? <Focus {...shared} timer={timer} />
+          : page === 'progress' ? <Progress {...shared} history={history} />
+          : <Home {...shared} recovery={recovery} notice={notice} />}
+      </main>
+
+      {report && (
+        <div className="overlay" onClick={() => setReport(null)} onKeyDown={(e) => e.key === 'Escape' && setReport(null)}>
+          <div className="card modal" role="dialog" aria-modal="true" aria-labelledby="report" onClick={(e) => e.stopPropagation()}>
+            <h2 id="report">Plan recalculated</h2>
+            <ul className="legend">
+              {report.rows.map((r) => (
+                <li key={r.id}>
+                  <b>{r.name}</b>
+                  <span><span className={`badge ${r.before.replace(' ', '-')}`}>{r.before}</span> → <span className={`badge ${r.after.replace(' ', '-')}`}>{r.after}</span></span>
+                </li>
+              ))}
+            </ul>
+            <p>{report.recovery ? `Study ${report.recovery}h a day to make everything fit again.` : report.rows.some((r) => r.after === 'At Risk') ? 'Reduce the hours for a subject, because the work cannot fit.' : 'Everything still fits. No extra time needed.'}</p>
+            <div className="actions">
+              {report.recovery && <button onClick={actions.applyRecovery}>Apply recovery</button>}
+              <button className="ghost" autoFocus onClick={() => setReport(null)}>Close</button>
+            </div>
+          </div>
         </div>
-        <div className="actions">
-          <button className="ghost" onClick={() => { setState(sample()); setNotice(null); setError('') }}>Load sample data</button>
-          <button className="ghost" onClick={reset}>Reset</button>
-        </div>
-      </header>
-
-      <div className="layout">
-        <aside className="card">
-          <h2>Add a subject</h2>
-          <form onSubmit={addSubject}>
-            <label>Subject<input {...field('name')} placeholder="e.g. Operating Systems" /></label>
-            <label>Exam date<input type="date" min={addDays(today, 1)} {...field('examDate')} /></label>
-            <label>Difficulty: {form.difficulty} / 5<input type="range" min="1" max="5" {...field('difficulty')} /></label>
-            <label>Study hours needed (optional)<input type="number" min="0.5" step="0.5" {...field('hours')} placeholder={`${form.difficulty * 3} (difficulty × 3)`} /></label>
-            {error && <p className="error" role="alert">{error}</p>}
-            <button type="submit">Add subject</button>
-          </form>
-          <label className="daily">Daily study time: <b>{fmtHours(dailyHours)}</b>
-            <input type="range" min="0.5" max="12" step="0.5" value={Math.min(dailyHours, 12)}
-              onChange={(e) => setState({ ...state, dailyHours: Number(e.target.value) })} />
-          </label>
-        </aside>
-
-        <main>
-          {subjects.length === 0 ? (
-            <section className="card emptybox">
-              <h2>No subjects yet</h2>
-              <p>Add a subject, or load sample data to see a plan.</p>
-            </section>
-          ) : (
-            <>
-              <Hero health={health} nextName={upcoming[0]?.name}
-                nextDays={upcoming[0] && daysBetween(today, upcoming[0].examDate)} hoursLeft={Math.round(toStudy * 10) / 10} />
-              <section>
-                <h2>Exam Risk Radar</h2>
-                <div className="radar">
-                  {risks.map((r) => {
-                    const s = byId[r.id]
-                    const pct = Math.round((100 * (requiredHours(s) - remainingHours(s))) / requiredHours(s))
-                    return (
-                      <article className={`card risk ${r.status.replace(' ', '-')}`} key={r.id} {...tilt}>
-                        <div className="row">
-                          <h3><i style={{ background: s.color }} />{s.name}</h3>
-                          <button className="x" aria-label={`Remove ${s.name}`}
-                            onClick={() => setState({ ...state, subjects: subjects.filter((x) => x.id !== s.id) })}>×</button>
-                        </div>
-                        <span className="badge">{r.status}</span>
-                        <p>{r.daysLeft > 0 ? `Exam in ${r.daysLeft} day${r.daysLeft > 1 ? 's' : ''}` : 'Exam date reached'} · difficulty {s.difficulty}</p>
-                        <div className="bar"><div style={{ width: pct + '%', background: s.color }} /></div>
-                        <small>{fmtHours(remainingHours(s))} left of {fmtHours(requiredHours(s))}
-                          {r.status === 'At Risk' && ` · ${fmtHours(r.short)} won't fit`}</small>
-                      </article>
-                    )
-                  })}
-                </div>
-              </section>
-
-              {notice && <div className={`banner ${notice.bad ? 'bad' : 'good'}`} role="status">{notice.text}</div>}
-              {atRisk.length > 0 && (
-                <div className="banner warn">
-                  {recovery ? (
-                    <>
-                      <span>Recover by studying <b>{fmtHours(recovery)}</b> a day (+{fmtHours(recovery - dailyHours)}).</span>
-                      <button onClick={() => { setState({ ...state, dailyHours: recovery }); setNotice({ text: 'Recovery plan applied.' }) }}>Apply recovery</button>
-                    </>
-                  ) : <span>Not everything can fit, even at 16h a day. Reduce the hours for a subject.</span>}
-                </div>
-              )}
-
-              <section className="card sprint">
-                <h2>Today's Sprint</h2>
-                {todayBlocks.length === 0 && <p>{plan.days.length ? 'Nothing left to study today.' : 'No upcoming exams.'}</p>}
-                <ul>
-                  {todayBlocks.map((b) => (
-                    <li key={b.id} style={{ borderColor: byId[b.id].color }}>
-                      <span>{byId[b.id].name}</span><b>{fmtHours(b.hours)}</b>
-                    </li>
-                  ))}
-                </ul>
-                {plan.days.length > 0 && (
-                  <div className="actions">
-                    <button className="done" onClick={() => endDay(true)}>✓ Done Today</button>
-                    <button className="missed" onClick={() => endDay(false)}>Missed Today</button>
-                  </div>
-                )}
-              </section>
-
-              <section className="card">
-                <h2>Day-by-day plan</h2>
-                <ol className="timeline" key={today}>
-                  {plan.days.map((d, i) => (
-                    <li key={d.date} style={{ animationDelay: `${Math.min(i, 12) * 50}ms` }}>
-                      <time>{fmtDate(d.date)}</time>
-                      <div>
-                        {d.blocks.map((b) => (
-                          <span className="chip" key={b.id} style={{ borderColor: byId[b.id].color }}>
-                            {byId[b.id].name} · {fmtHours(b.hours)}
-                          </span>
-                        ))}
-                        {d.blocks.length === 0 && <span className="muted">Free / revise</span>}
-                        {subjects.filter((s) => s.examDate === addDays(d.date, 1)).map((s) => (
-                          <span className="muted" key={s.id}> {s.name} exam next day</span>
-                        ))}
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-            </>
-          )}
-        </main>
-      </div>
+      )}
     </div>
   )
 }
