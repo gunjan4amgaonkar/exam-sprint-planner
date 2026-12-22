@@ -3,11 +3,14 @@ import { addDays, buildPlan, daysBetween, finishDay, focusedHours, logFocus, rec
 import { Confetti, usePomodoro } from './Effects.jsx'
 import Icon from './Icons.jsx'
 import Intro from './Intro.jsx'
+import { beep, canNotify, examReminder, show, unlockSound } from './notify.js'
 import { EmptyState, Focus, Home, Plan, Progress, Subjects, fmtDate } from './views.jsx'
 
 const KEY = 'exam-sprint-v1'
 const HISTORY = 'exam-sprint-history'
 const THEME = 'exam-sprint-theme'
+const REMIND = 'exam-sprint-remind'
+const REMINDED = 'exam-sprint-reminded'
 const COLORS = ['#818cf8', '#c084fc', '#22d3ee', '#f472b6', '#60a5fa', '#fb923c']
 const PAGES = [['home', 'Dashboard'], ['subjects', 'Subjects'], ['plan', 'Plan'], ['focus', 'Focus'], ['progress', 'Progress']]
 
@@ -42,6 +45,9 @@ export default function App() {
   const timer = usePomodoro()
   const [focusId, setFocusId] = useState('')
   const counted = useRef(0)
+  const [remind, setRemind] = useState(() => read(REMIND, false, (v) => typeof v === 'boolean') && canNotify() && Notification.permission === 'granted')
+  const [remindNote, setRemindNote] = useState('')
+  const [clock, setClock] = useState(todayISO)
   const [entrance, setEntrance] = useState('entry-wait')
   const [version, setVersion] = useState(0)
   const [healed, setHealed] = useState([])
@@ -51,12 +57,28 @@ export default function App() {
   useEffect(() => {
     if (timer.rounds <= counted.current) return
     counted.current = timer.rounds
+    beep()
+    if (remind) show('Focus session done', 'Great work. Take a 5 minute break.')
     const subject = state.subjects.find((s) => s.id === focusId)
     if (!subject) return
     setState((s) => logFocus(s, focusId, 25 / 60))
     setNotice({ text: `25 min of ${subject.name} added to your progress.` })
     setBurst(Date.now())
   }, [timer.rounds])
+  // Notice when the date changes while the app stays open
+  useEffect(() => {
+    const t = setInterval(() => setClock(todayISO()), 60000)
+    return () => clearInterval(t)
+  }, [])
+  useEffect(() => write(REMIND, remind), [remind])
+  // One exam reminder a day
+  useEffect(() => {
+    const day = clock > state.today ? clock : state.today
+    const message = remind && examReminder(state.subjects, day)
+    if (!message || read(REMINDED, '', (v) => typeof v === 'string') === clock) return
+    write(REMINDED, clock)
+    show(message.title, message.body)
+  }, [remind, clock, state.subjects])
   useEffect(() => write(KEY, state), [state])
   useEffect(() => write(HISTORY, history), [history])
   useEffect(() => { document.documentElement.dataset.theme = theme; write(THEME, theme) }, [theme])
@@ -127,6 +149,17 @@ export default function App() {
       }
     },
   }
+  const toggleReminders = async () => {
+    if (remind) { setRemind(false); setRemindNote('Reminders turned off.'); return }
+    if (!canNotify()) return setRemindNote('This browser does not support notifications.')
+    if ((await Notification.requestPermission()) !== 'granted') return setRemindNote('Notifications are blocked. Allow them for this site in your browser settings.')
+    const message = examReminder(subjects, clock > today ? clock : today)
+    const sent = await show(message?.title || 'Reminders are on', message?.body || 'Add a subject to get exam countdowns.')
+    if (!sent) return setRemindNote('Could not show a notification on this device.')
+    write(REMINDED, message ? clock : '')
+    setRemind(true)
+    setRemindNote('Reminders on. You will see your exam countdown once a day while REVIZE is open.')
+  }
   const loadSample = () => {
     if (!subjects.length || window.confirm('Replace your data with sample data?')) { clear(sample()); location.hash = 'home' }
   }
@@ -181,16 +214,18 @@ export default function App() {
           </div>
           <div className="actions noprint">
             <button className="ghost small" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} /> {theme === 'dark' ? 'Light' : 'Dark'}</button>
+            <button className={`small ${remind ? '' : 'ghost'}`} aria-pressed={remind} onClick={toggleReminders}>{remind ? '🔔 Reminders on' : '🔕 Remind me'}</button>
             <button className="ghost small" onClick={loadSample}>Load sample data</button>
             <button className="ghost small" onClick={() => window.confirm('Delete all subjects and progress?') && clear(empty())}>Reset</button>
           </div>
         </header>
+        {remindNote && <button type="button" className="banner good" onClick={() => setRemindNote('')}>{remindNote} ✕</button>}
         {page !== 'focus' && timer.running && <a className="banner good" href="#focus">Focus timer running · {Math.ceil(timer.left / 60)} min left</a>}
 
         {needsData ? <EmptyState onSample={loadSample} />
           : page === 'subjects' ? <Subjects {...shared} />
           : page === 'plan' ? <Plan {...shared} />
-          : page === 'focus' ? <Focus {...shared} timer={timer} focusId={focusId} setFocusId={setFocusId} logNow={logNow} notice={notice} />
+          : page === 'focus' ? <Focus {...shared} timer={{ ...timer, toggle: () => { unlockSound(); timer.toggle() } }} focusId={focusId} setFocusId={setFocusId} logNow={logNow} notice={notice} />
           : page === 'progress' ? <Progress {...shared} history={history} />
           : <Home {...shared} recovery={recovery} notice={notice} />}
       </main>
